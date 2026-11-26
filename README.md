@@ -25,6 +25,10 @@ It is not a public skills hub, an MCP server registry, or a runtime for skills.
 
 The command is `mess-skills`, not `skills-registry`, so it does not clash with other tools of that name on a developer's `PATH`.
 
+## Not affiliated
+
+**Not affiliated.** skills-registry by mess.systems is not affiliated with nikships/skills-registry or skillsregistry.net. The `skills-registry` packages on npm and PyPI belong to another project; our CLI is `mess-skills`.
+
 ## MVP scope (`v0.1.0`)
 
 | Area | In scope |
