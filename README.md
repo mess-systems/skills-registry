@@ -39,6 +39,8 @@ People get approved skills inside the assistant they already use, without a term
 - **Target:** a stable Kotlin build with the MCP Kotlin SDK and [sigstore-java](https://github.com/sigstore/sigstore-java), once the Kotlin SDK ships the Skills extension in a release.
 - File formats and behaviour tests do not depend on the language, so the move does not change the contract.
 
+The language decision is recorded in [ADR-001](docs/adr/ADR-001-kotlin-jvm-target.md). Draft product requirements (revision 2) are in [`docs/requirements/`](docs/requirements/).
+
 ## Names
 
 | What | Name |
