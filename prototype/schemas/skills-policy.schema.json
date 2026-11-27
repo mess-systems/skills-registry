@@ -1,0 +1,165 @@
+{
+  "$id": "https://mess.systems/schemas/skills-registry/v1alpha1/skills-policy.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "apiVersion": {
+      "type": "string"
+    },
+    "groups": {
+      "additionalProperties": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "idpGroup": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "type": "object"
+      },
+      "propertyNames": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "kind": {
+      "const": "SkillsPolicy",
+      "type": "string"
+    },
+    "namespaces": {
+      "additionalProperties": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "owner": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "reviewers": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "owner",
+          "reviewers"
+        ],
+        "type": "object"
+      },
+      "propertyNames": {
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "registry": {
+      "properties": {
+        "homepage": {
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "owner": {
+          "properties": {
+            "email": {
+              "type": "string"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
+        "repository": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "owner"
+      ],
+      "type": "object"
+    },
+    "skills": {
+      "additionalProperties": {
+        "properties": {
+          "approvedBy": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "audiences": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "channel": {
+            "enum": [
+              "stable",
+              "beta"
+            ],
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string"
+          },
+          "decidedBy": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "replacedBy": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*\\/[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "deprecated",
+              "archived",
+              "revoked"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "audiences",
+          "status"
+        ],
+        "type": "object"
+      },
+      "propertyNames": {
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*\\/[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "type": "string"
+      },
+      "type": "object"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "registry",
+    "groups",
+    "namespaces",
+    "skills"
+  ],
+  "title": "skills-registry SkillsPolicy",
+  "type": "object"
+}

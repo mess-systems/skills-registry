@@ -1,0 +1,29 @@
+{
+  "name": "mess-skills",
+  "version": "0.1.0-prototype",
+  "private": true,
+  "description": "skills-registry by mess.systems: vendor-neutral delivery governance for Agent Skills on top of Git (prototype)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": { "mess-skills": "./bin/mess-skills.ts" },
+  "engines": { "bun": ">=1.4.1" },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "bunx tsc --noEmit",
+    "demo": "./demo.sh"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "@sigstore/core": "4.0.2",
+    "jose": "^6.0.0",
+    "sigstore": "5.0.1",
+    "yaml": "^2.8.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.9.0"
+  },
+  "overrides": { "@sigstore/core": "4.0.2" }
+}

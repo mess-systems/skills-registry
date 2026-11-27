@@ -1,0 +1,4 @@
+# Namespace owners review their own skills (SKR-FR-005); the platform team reviews the policy.
+/skills/platform/   @example-org/team-platform
+/skills/finance/    @example-org/team-finance
+/skills-policy.yaml @example-org/team-platform

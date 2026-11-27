@@ -1,0 +1,50 @@
+# skills-policy: who owns what, who sees what, and what is allowed.
+# In production this file lives in its own repository (skills-policy) and changes only
+# through reviewed pull requests. Group names match the identity provider groups
+# (naming-standard rule app-<capability>-<access>).
+apiVersion: skills.mess.systems/v1alpha1
+kind: SkillsPolicy
+registry:
+  name: example-skills
+  owner:
+    name: Example Corp platform team
+    email: platform@example.com
+  homepage: https://skills.example.com
+groups:
+  everyone:
+    description: All employees
+  engineering:
+    description: Engineering
+    idpGroup: app-skills-engineering
+  finance:
+    description: Finance department
+    idpGroup: app-skills-finance
+namespaces:
+  platform:
+    owner: team-platform
+    reviewers: [alice@example.com, bob@example.com]
+    description: Shared skills maintained by the platform team
+  finance:
+    owner: team-finance
+    reviewers: [carol@example.com]
+    description: Finance department skills
+skills:
+  platform/review-requirements:
+    audiences: [everyone]
+    status: active
+    approvedBy: [alice@example.com]
+  platform/changelog-summary:
+    audiences: [engineering]
+    status: active
+    approvedBy: [bob@example.com]
+  finance/token-spend-report:
+    audiences: [finance]
+    status: active
+    approvedBy: [carol@example.com]
+  platform/legacy-deploy-notes:
+    audiences: [engineering]
+    status: revoked
+    reason: Instructions point to a retired deployment path and skip the change review.
+    decidedBy: alice@example.com
+    decidedAt: "2026-11-20T10:00:00Z"
+    replacedBy: platform/changelog-summary

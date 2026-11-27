@@ -1,0 +1,274 @@
+{
+  "$id": "https://mess.systems/schemas/skills-registry/v1alpha1/skill-release.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "apiVersion": {
+      "type": "string"
+    },
+    "kind": {
+      "const": "SkillRelease",
+      "type": "string"
+    },
+    "metadata": {
+      "properties": {
+        "createdAt": {
+          "type": "string"
+        },
+        "specDigest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "createdAt",
+        "specDigest"
+      ],
+      "type": "object"
+    },
+    "spec": {
+      "properties": {
+        "approvedBy": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "archive": {
+          "properties": {
+            "digest": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "format": {
+              "const": "tar+gzip",
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "size": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "path",
+            "format",
+            "digest",
+            "size"
+          ],
+          "type": "object"
+        },
+        "audiences": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "channel": {
+          "enum": [
+            "stable",
+            "beta"
+          ],
+          "type": "string"
+        },
+        "compatibility": {
+          "maxLength": 500,
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "type": "string"
+        },
+        "files": {
+          "items": {
+            "properties": {
+              "digest": {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "executable": {
+                "type": "boolean"
+              },
+              "path": {
+                "type": "string"
+              },
+              "size": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "path",
+              "digest",
+              "size",
+              "executable"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*\\/[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "namespace": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "owner": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "risk": {
+          "properties": {
+            "classes": {
+              "items": {
+                "enum": [
+                  "instruction-only",
+                  "shell-execution",
+                  "network-access",
+                  "credential-access"
+                ],
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "level": {
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ],
+              "type": "string"
+            },
+            "scripts": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "level",
+            "classes",
+            "scripts"
+          ],
+          "type": "object"
+        },
+        "skillMd": {
+          "properties": {
+            "digest": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "size": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "digest",
+            "size"
+          ],
+          "type": "object"
+        },
+        "source": {
+          "properties": {
+            "commit": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "ref": {
+              "type": "string"
+            },
+            "repository": {
+              "type": "string"
+            },
+            "type": {
+              "const": "git",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "path"
+          ],
+          "type": "object"
+        },
+        "version": {
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "namespace",
+        "name",
+        "version",
+        "channel",
+        "description",
+        "owner",
+        "audiences",
+        "approvedBy",
+        "risk",
+        "archive",
+        "skillMd",
+        "files",
+        "source"
+      ],
+      "type": "object"
+    },
+    "status": {
+      "properties": {
+        "changedAt": {
+          "type": "string"
+        },
+        "changedBy": {
+          "type": "string"
+        },
+        "lifecycle": {
+          "enum": [
+            "active",
+            "deprecated",
+            "archived",
+            "revoked"
+          ],
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lifecycle"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec",
+    "status"
+  ],
+  "title": "skills-registry SkillRelease",
+  "type": "object"
+}

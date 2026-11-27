@@ -35,7 +35,7 @@ People get approved skills inside the assistant they already use, without a term
 
 ## Implementation language
 
-- **Prototype:** TypeScript on [Bun](https://bun.sh), with the MCP TypeScript SDK v2.4.0 (`ext/skills`) and [sigstore-js](https://github.com/sigstore/sigstore-js). Requires Bun 1.4.1 or later and `@sigstore/core` 4.0.2 or later: earlier versions fail Sigstore verification under Bun.
+- **Prototype:** TypeScript on [Bun](https://bun.sh), with the MCP TypeScript SDK v2.4.0 (`ext/skills`) and [sigstore-js](https://github.com/sigstore/sigstore-js). Requires Bun 1.4.1 or later and `@sigstore/core` 4.0.2 or later: earlier versions fail Sigstore verification under Bun. The working prototype is in [`prototype/`](prototype/).
 - **Target:** a stable Kotlin build with the MCP Kotlin SDK and [sigstore-java](https://github.com/sigstore/sigstore-java), once the Kotlin SDK ships the Skills extension in a release.
 - File formats and behaviour tests do not depend on the language, so the move does not change the contract.
 

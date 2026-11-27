@@ -1,0 +1,35 @@
+{
+  "$id": "https://mess.systems/schemas/skills-registry/v1alpha1/trust-policy.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "keyless": {
+      "items": {
+        "properties": {
+          "identity": {
+            "type": "string"
+          },
+          "identityEmail": {
+            "type": "string"
+          },
+          "issuer": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issuer"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "keys": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "title": "skills-registry trust policy",
+  "type": "object"
+}

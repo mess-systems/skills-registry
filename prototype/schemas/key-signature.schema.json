@@ -1,0 +1,43 @@
+{
+  "$id": "https://mess.systems/schemas/skills-registry/v1alpha1/key-signature.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "algorithm": {
+      "enum": [
+        "ed25519",
+        "ecdsa-p256-sha256"
+      ],
+      "type": "string"
+    },
+    "keyId": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "mode": {
+      "const": "key",
+      "type": "string"
+    },
+    "payload": {
+      "const": "spec.json",
+      "type": "string"
+    },
+    "payloadDigest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "signature": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode",
+    "algorithm",
+    "keyId",
+    "payload",
+    "payloadDigest",
+    "signature"
+  ],
+  "title": "skills-registry key signature",
+  "type": "object"
+}

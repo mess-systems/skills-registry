@@ -1,0 +1,28 @@
+name: Propose a skill
+description: Suggest a skill for the AI assistants; a reviewer turns it into a pull request.
+title: "[skill] "
+labels: ["skill-proposal"]
+body:
+  - type: input
+    id: name
+    attributes: { label: Short name, description: "lowercase-with-hyphens, for example review-requirements" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What should the assistant do, and when? }
+    validations: { required: true }
+  - type: dropdown
+    id: audience
+    attributes: { label: Who should get it, options: [All employees, Engineering, Finance department] }
+    validations: { required: true }
+  - type: checkboxes
+    id: risk
+    attributes:
+      label: Does it need to
+      options:
+        - label: run scripts or commands
+        - label: reach the network or internal services
+        - label: use passwords, tokens or keys
+  - type: textarea
+    id: files
+    attributes: { label: Instructions or files, description: Paste the text or attach files. Do not attach secrets. }
