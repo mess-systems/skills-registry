@@ -1,18 +1,43 @@
 # skills-registry
 
-**skills-registry from mess.systems** is a self-hosted internal marketplace for [Agent Skills](https://agentskills.io/specification). Skills stay in your Git repositories, people sign in through your OIDC provider, and one click installs a reviewed skill into every AI client they use.
+**skills-registry from mess.systems** is an open, vendor-neutral layer for governing how [Agent Skills](https://agentskills.io/specification) reach your people. Skills stay in your Git repositories and go through review like code. skills-registry checks, versions and signs each release once, then publishes it to the marketplaces your AI clients already use, starting with Claude Code and VS Code with GitHub Copilot. It has no server and no database of its own: it runs in your CI.
 
 > **Status: pre-alpha.** Nothing here runs yet. This repository holds the licence, contribution rules and, soon, the first code. Interfaces and file formats will change without notice until `v0.1.0`.
 
-## What it is
+Choose your entry point: [For leaders](#for-leaders) or [For engineers](#for-engineers).
 
-- **Git stays the source of truth.** Skills live in ordinary repositories, change through pull requests, pass checks in CI and ship as signed tags.
-- **A storefront on top.** Search, skill cards, "My skills", ratings, and a "propose a skill" form that opens a pull request, so people who never open a terminal can use and suggest skills.
-- **Visibility by group.** Sign-in through any OIDC provider (Keycloak is the reference setup). The server filters the catalogue by the `groups` claim; a hidden skill never reaches the page or the API.
-- **Install means subscribe.** The `mess-skills sync` agent on the device fetches the personal manifest, checks the tag signature and the archive hash, and places skills where the clients look for them: `~/.agents/skills` (Codex, Cursor, OpenCode, Zed) and `~/.claude/skills` (Claude Code).
-- **No external telemetry.** Install reports go only to your own portal.
+## For leaders
 
-It is not a public skills hub, an MCP server registry, or a runtime for skills.
+**What a skill is.** A skill is a written instruction for an AI assistant, often with a small script: "how we review requirements", "how we summarise token spend". Your teams already write them and pass them around in chats. That is useful, and it is also risky, because a skill runs on the employee's computer like a program.
+
+**What skills-registry gives you.** Clear answers to three questions:
+
+- **Who approved this skill?** Every release is reviewed by the owning team and signed. The history is kept.
+- **Who can use it?** Each skill is visible only to the groups you choose, using the groups you already have in your identity provider.
+- **How fast can we withdraw it?** A withdrawn version disappears from every marketplace on the next CI run.
+
+People get approved skills inside the assistant they already use, without a terminal. You get a plain-language catalogue: what is allowed, who owns it, when it was last checked.
+
+**Risks it reduces.** Unreviewed skills from public catalogues, the same task solved three different ways, and no record of who allowed what.
+
+**What it costs.** The software is free (Apache-2.0). There is no server or database to run: it uses the Git hosting and CI you already have. The main cost is one engineer's time to set it up and reviewers in each department.
+
+**What it is not.** It is not another skills store, not a public hub, and not a replacement for vendor marketplaces: it fills them from one reviewed source.
+
+## For engineers
+
+- **Git is the source of truth.** Skills live in ordinary repositories (Forgejo or GitHub), change through pull requests with CODEOWNERS, and ship from signed tags. A version, once released, never changes.
+- **One check, one signature.** `mess-skills build` in CI runs `skills-ref validate`, a skill scanner and gitleaks, records the release in an index and signs it with Sigstore (keyless by default; your own key for closed networks).
+- **Marketplaces, generated.** `mess-skills gen` writes one marketplace per visibility group for Claude Code and for VS Code / GitHub Copilot. Read access to a marketplace repository is the group's visibility; only the CI bot writes there. Admins pin allowed marketplaces with the clients' managed settings.
+- **A static catalogue.** `mess-skills catalog` builds a site with search, skill cards and a decision log from Git history. Host it on any static hosting behind your SSO.
+- **Skills over MCP (next).** A pilot server for the MCP [Skills Extension](https://modelcontextprotocol.io/extensions/skills/overview) behind agentgateway, once a gateway release supports it.
+- **No external telemetry, no default credentials.**
+
+## Implementation language
+
+- **Prototype:** TypeScript on [Bun](https://bun.sh), with the MCP TypeScript SDK v2.4.0 (`ext/skills`) and [sigstore-js](https://github.com/sigstore/sigstore-js). Requires Bun 1.4.1 or later and `@sigstore/core` 4.0.2 or later: earlier versions fail Sigstore verification under Bun.
+- **Target:** a stable Kotlin build with the MCP Kotlin SDK and [sigstore-java](https://github.com/sigstore/sigstore-java), once the Kotlin SDK ships the Skills extension in a release.
+- File formats and behaviour tests do not depend on the language, so the move does not change the contract.
 
 ## Names
 
@@ -20,8 +45,7 @@ It is not a public skills hub, an MCP server registry, or a runtime for skills.
 |---|---|
 | Project | skills-registry, part of [mess.systems](https://mess.systems) (no separate brand) |
 | Repository | `github.com/mess-systems/skills-registry` |
-| Command-line tool | `mess-skills` (`mess-skills build` in CI, `mess-skills sync` on the device) |
-| Install links | `mess-skills://` |
+| Command-line tool | `mess-skills` (runs in CI: `build`, `gen`, `catalog`, `verify`) |
 
 The command is `mess-skills`, not `skills-registry`, so it does not clash with other tools of that name on a developer's `PATH`.
 
@@ -34,17 +58,19 @@ The command is `mess-skills`, not `skills-registry`, so it does not clash with o
 | Area | In scope |
 |---|---|
 | Skill sources and repository hosting | Forgejo and GitHub |
-| Employee devices | Linux and macOS |
-| Components | catalogue builder for CI, portal with OIDC and server-side group filtering, subscriptions and personal manifest, `mess-skills sync`, "propose a skill" form, ratings |
+| Storage | Git only |
+| First clients | Claude Code, VS Code with GitHub Copilot |
+| Components | checks, immutable versions and signing in CI; generated marketplaces per group; static catalogue for leaders and engineers; "propose a skill" issue form |
 
-Everything else (other forges, Windows, usage analytics, delivery over MCP) comes after `v0.1.0`.
+Next: a Skills over MCP pilot, marketplaces for Cursor and Codex, then signed OCI artefacts. A device sync agent is in the backlog, not in the MVP.
 
 ## How it fits with other mess.systems projects
 
 | Repository | What it gives |
 |---|---|
-| [blueprints](https://github.com/mess-systems/blueprints) | the [`ai-enablement`](https://github.com/mess-systems/blueprints/tree/main/ai-enablement) blueprint describes the supply chain this tool implements: skills in Git, signed tags, sync into `.agents/skills` |
+| [blueprints](https://github.com/mess-systems/blueprints) | the [`ai-enablement`](https://github.com/mess-systems/blueprints/tree/main/ai-enablement) blueprint describes the supply chain this tool implements: skills in Git, review, signed releases |
 | [naming-standard](https://github.com/mess-systems/naming-standard) | names of applications, groups and services; the catalogue capability code is `skills` in the `adlc` domain |
+| [requirements](https://github.com/mess-systems/requirements) | the template our own requirements are written in |
 | [tech-radar](https://github.com/mess-systems/tech-radar) | verdicts on the products this tool builds on |
 
 The concept document will be linked here once it is published.
