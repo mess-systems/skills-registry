@@ -1,0 +1,19 @@
+# Конфиг требований skills-registry от mess.systems (черновик по шаблону mess-systems/requirements).
+project: skr
+roots:
+  requirements: SKR
+types: [BR, FR, NFR, SEC, OPS, INT, CR]
+scopes: [skr-catalog, skr-governance, skr-delivery]
+statuses: [draft, proposed, approved, implemented, verified, deprecated]
+priorities: [P1, P2, P3]
+acceptance_heading: "## Критерии приёмки"
+require_oft_marker: true
+strictness:
+  default: error
+  rules:
+    acceptance_section: error
+    oft_marker: error
+    verified_needs_evidence: warn
+    adr_exists: warn
+adr_dir: docs/adr
+adr_pattern: "^ADR-[0-9]{3}$"
