@@ -2,7 +2,7 @@
 
 **skills-registry from mess.systems** is an open, vendor-neutral layer for governing how [Agent Skills](https://agentskills.io/specification) reach your people. Skills stay in your Git repositories and go through review like code. skills-registry checks, versions and signs each release once, then publishes it to the marketplaces your AI clients already use, starting with Claude Code and VS Code with GitHub Copilot. It has no server and no database of its own: it runs in your CI.
 
-> **Status: pre-alpha.** Nothing here runs yet. This repository holds the licence, contribution rules and, soon, the first code. Interfaces and file formats will change without notice until `v0.1.0`.
+> **Status: pre-alpha.** A working TypeScript-on-Bun prototype lives in [`prototype/`](prototype/) (see [`prototype/README.md`](prototype/README.md) for install, `bun test` and `./demo.sh`). Draft product requirements (revision 2) are in [`docs/requirements/`](docs/requirements/). The target platform is Kotlin/JVM; that decision is recorded in [ADR-001](docs/adr/ADR-001-kotlin-jvm-target.md). Interfaces and file formats will change without notice until `v0.1.0`.
 
 Choose your entry point: [For leaders](#for-leaders) or [For engineers](#for-engineers).
 
