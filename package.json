@@ -28,7 +28,7 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "verify": "bun run typecheck && bun run lint && bun run test",
-    "demo": "./demo.sh"
+    "preview": "./demo.sh"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "2.4.0",

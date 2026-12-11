@@ -83,3 +83,9 @@ Local notes: if `AGENTS.local.md` exists in the repository root, read it at the 
 - Change only the paths named in the task. Shared files (CI, lockfiles, `pipeline/`, `tools/`) are out of scope unless the task names them.
 - If a check can only pass by editing out-of-scope files, stop and report instead of editing.
 - Report every changed file outside the named paths in the final summary.
+
+## Project
+
+- The `mess-skills` CLI and MCP server live in `src/`, tests in `tests/`, JSON Schemas in `schemas/`, the example skills repository in `examples/skills-repo/`. `bun run preview` runs `./demo.sh` end to end, offline.
+- This TypeScript/Bun code is the reference implementation (ADR-001). Do not write Kotlin code or an own `skills/*` protocol layer until kotlin-sdk ships the Skills extension in a release.
+- Requirements are in `docs/requirements/` (Russian, revision 2); `coverage.ru.md` says what is done.

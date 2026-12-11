@@ -1,5 +1,7 @@
 # План реализации эталона TypeScript/Bun по требованиям редакции 2
 
+> С 11.12.2026 пакеты A-E ведутся как изменения OpenSpec `sr-chg-001` … `sr-chg-005` в [`openspec/changes/`](../../openspec/changes/), очередь в [`docs/plan/NEXT.md`](../plan/NEXT.md). Пакет F остаётся воротами ADR-001.
+
 Дата: 27.11.2026. Требования: [skills-registry-requirements.ru.md](skills-registry-requirements.ru.md), редакция 2. База: опубликованный прототип [`prototype/`](../../prototype/) на коммите `7488f0a` (110 тестов: 108 проходят, 2 пропускаются без cosign или OIDC-токена Sigstore). Покрытие каждого Must и Should, в [coverage.ru.md](coverage.ru.md). Решение по языку, в [ADR-001](../adr/ADR-001-kotlin-jvm-target.md).
 
 Этот план относится только к эталонной реализации на TypeScript/Bun. Перенос на Kotlin не начинается (C-10). Публикация и рассылка релизов сюда не входят.
