@@ -1,0 +1,14 @@
+{
+  "ignorePaths": [],
+  "patterns": [],
+  "disable": [],
+  "urlHosts": {
+    "enabled": true,
+    "hosts": []
+  },
+  "language": {
+    "enabled": true,
+    "scripts": ["Cyrillic", "Han", "Hiragana", "Katakana", "Hangul", "Arabic", "Hebrew", "Thai"],
+    "allowPaths": ["**/i18n/**", "**/locales/**", "**/l10n/**"]
+  }
+}

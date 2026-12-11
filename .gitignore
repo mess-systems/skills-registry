@@ -22,3 +22,13 @@ coverage/
 # Demo and CI output (rebuildable)
 generated/
 .demo/
+
+# Pipeline logs and agent notes (app-factory)
+.pipeline-logs/
+*.log
+test-results/
+# Agent run reports are for the maintainer, not for git
+AGENT-REPORT-*.md
+# Per-developer agent notes: copy AGENTS.local.example.md, never commit the copy
+AGENTS.local.md
+CLAUDE.local.md
