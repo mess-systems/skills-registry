@@ -31,6 +31,8 @@ interface CardData {
   files: { path: string; digest: string; size: number }[]; versions: IndexEntry["versions"]; plugin: string; marketplaces: string[];
 }
 
+export const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
 export async function buildCatalog(o: CatalogOptions): Promise<{ written: string[] }> {
   const index = loadIndex(o.registry);
   const releases = new Map(listReleases(o.registry).map((r) => [`${r.release.spec.id}@${r.release.spec.version}`, r]));
@@ -70,7 +72,6 @@ export async function buildCatalog(o: CatalogOptions): Promise<{ written: string
   return { written };
 }
 
-export const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 function renderHtml(d: { registry: { name: string; owner: { name: string } }; title: string; view: string; generatedAt: string; groups: Record<string, { description: string }>; cards: CardData[]; events: GovernanceEvent[] }): string {
   const data = JSON.stringify({ ...d, riskPlain: RISK_PLAIN, statusPlain: STATUS_PLAIN }).replace(/</g, "\\u003c");

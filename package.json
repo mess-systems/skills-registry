@@ -2,14 +2,32 @@
   "name": "mess-skills",
   "version": "0.1.0-prototype",
   "private": true,
-  "description": "skills-registry by mess.systems: vendor-neutral delivery governance for Agent Skills on top of Git (prototype)",
+  "description": "skills-registry by mess.systems: vendor-neutral delivery governance for Agent Skills on top of Git",
   "license": "Apache-2.0",
   "type": "module",
-  "bin": { "mess-skills": "./bin/mess-skills.ts" },
-  "engines": { "bun": ">=1.4.1" },
+  "bin": {
+    "mess-skills": "./bin/mess-skills.ts"
+  },
+  "engines": {
+    "bun": ">=1.4.1"
+  },
   "scripts": {
+    "check:forbidden": "bun tools/pipeline-checks/bin/pipeline-checks.ts forbidden",
+    "check:lockfile": "bun tools/pipeline-checks/bin/pipeline-checks.ts lockfile",
+    "lockfile:fill-urls": "bun tools/pipeline-checks/bin/pipeline-checks.ts fill-lockfile",
+    "check:acceptance": "bun tools/pipeline-checks/bin/pipeline-checks.ts acceptance",
+    "check:archive": "bun tools/pipeline-checks/bin/pipeline-checks.ts archive",
+    "check:plan": "bun tools/pipeline-checks/bin/pipeline-checks.ts plan",
+    "check:skills": "bun tools/pipeline-checks/bin/pipeline-checks.ts skills",
+    "check:thresholds": "bun tools/pipeline-checks/bin/pipeline-checks.ts thresholds",
+    "check:clean-tree": "bun tools/pipeline-checks/bin/pipeline-checks.ts clean-tree",
+    "check:all": "bun tools/pipeline-checks/bin/pipeline-checks.ts all",
+    "plan:next": "bun tools/pipeline-checks/bin/pipeline-checks.ts plan --write",
+    "release:notes": "bun tools/pipeline-checks/bin/pipeline-checks.ts release-notes",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "test": "bun test",
-    "typecheck": "bunx tsc --noEmit",
+    "verify": "bun run typecheck && bun run lint && bun run test",
     "demo": "./demo.sh"
   },
   "dependencies": {
@@ -23,7 +41,11 @@
   },
   "devDependencies": {
     "@types/bun": "latest",
-    "typescript": "^5.9.0"
+    "eslint": "^10.16.0",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.75.0"
   },
-  "overrides": { "@sigstore/core": "4.0.2" }
+  "overrides": {
+    "@sigstore/core": "4.0.2"
+  }
 }

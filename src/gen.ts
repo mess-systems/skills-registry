@@ -26,6 +26,14 @@ export interface GenResult { marketplaces: { name: string; group: string; plugin
 export const pluginName = (id: string) => id.replace("/", "-");
 export const marketplaceName = (registry: string, group: string) => `${registry}-${group}`;
 
+const ADMIN_README = `# Admin snippets
+
+- \`claude-code.managed-settings.json\`: merge into the Claude Code managed settings. \`extraKnownMarketplaces\` registers the group marketplaces; \`strictKnownMarketplaces\` allows only these sources. Give each person only the marketplaces of their groups.
+- \`vscode.settings.json\`: \`chat.plugins.marketplaces\` for VS Code; enforce it with your device management or the enterprise plugin policy.
+
+Vendor clients do not verify skills-registry signatures. The trust boundary is the marketplace repository: protect its default branch and let only the CI bot write.
+`;
+
 export async function generateMarketplaces(o: GenOptions): Promise<GenResult> {
   const index = loadIndex(o.registry);
   const skipped: GenResult["skipped"] = [];
@@ -111,10 +119,3 @@ ${plugins.length ? plugins.map((p) => `- \`${p.name}\` ${p.version}: ${p.descrip
 `;
 }
 
-const ADMIN_README = `# Admin snippets
-
-- \`claude-code.managed-settings.json\`: merge into the Claude Code managed settings. \`extraKnownMarketplaces\` registers the group marketplaces; \`strictKnownMarketplaces\` allows only these sources. Give each person only the marketplaces of their groups.
-- \`vscode.settings.json\`: \`chat.plugins.marketplaces\` for VS Code; enforce it with your device management or the enterprise plugin policy.
-
-Vendor clients do not verify skills-registry signatures. The trust boundary is the marketplace repository: protect its default branch and let only the CI bot write.
-`;

@@ -34,6 +34,11 @@ export interface CatalogState {
   loadedFrom: number;
 }
 
+export const indexMtime = (registry: string) => {
+  const p = join(registry, "index.json");
+  return existsSync(p) ? statSync(p).mtimeMs : 0;
+};
+
 export async function loadServable(registry: string, trust: TrustPolicy, opts: { allowUnsigned?: boolean } = {}): Promise<CatalogState> {
   const index = loadIndex(registry);
   const served = new Map<string, Served>();
@@ -72,10 +77,6 @@ export async function loadServable(registry: string, trust: TrustPolicy, opts: {
   return { served, withdrawn, rejected, index, loadedFrom: indexMtime(registry) };
 }
 
-export const indexMtime = (registry: string) => {
-  const p = join(registry, "index.json");
-  return existsSync(p) ? statSync(p).mtimeMs : 0;
-};
 
 export interface Caller { principal: string; groups: string[]; requestId?: string | number }
 
