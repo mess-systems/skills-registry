@@ -30,6 +30,7 @@ export const SkillsPolicySchema = z.object({
     decidedBy: z.string().optional(),
     decidedAt: z.string().optional(),
     replacedBy: skillId.optional(),
+    pin: semver.optional(),
   })),
 }).meta({ title: "skills-registry SkillsPolicy" });
 
@@ -40,7 +41,7 @@ export const SkillReleaseSchema = z.object({
   spec: z.object({
     id: skillId, namespace: kebab, name: kebab, version: semver, channel: z.enum(["stable", "beta"]),
     description: z.string().min(1).max(1024), license: z.string().optional(), compatibility: z.string().max(500).optional(),
-    owner: z.string().min(1), audiences: z.array(z.string()).min(1), approvedBy: z.array(z.string()), risk,
+    owner: z.string().min(1), author: z.string().optional(), audiences: z.array(z.string()).min(1), approvedBy: z.array(z.string()), risk,
     archive: z.object({ path: z.string(), format: z.literal("tar+gzip"), digest, size: z.number().int().nonnegative() }),
     skillMd: z.object({ digest, size: z.number().int().nonnegative() }),
     files: z.array(z.object({ path: z.string(), digest, size: z.number().int().nonnegative(), executable: z.boolean() })).min(1),
