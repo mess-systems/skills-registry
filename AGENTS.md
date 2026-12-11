@@ -10,7 +10,7 @@ bun run verify             # the project's own build, type check, lint and unit 
 bun run check:all          # forbidden content, lockfile, acceptance ids, archive, plan, skills, thresholds
 bun run check:forbidden    # also: check:lockfile, check:acceptance, check:archive, check:plan, check:skills, check:thresholds
 bun run plan:next          # regenerate docs/plan/NEXT.md
-bun run preview            # review stand for acceptance (defined by the project)
+bun run preview            # review stand for acceptance (the starter script fails until the project defines it)
 ```
 
 The checks live in `tools/pipeline-checks` and come from the factory. Do not edit that folder in this repository: change it in mess-systems/app-factory and take the update with `copier update`.
