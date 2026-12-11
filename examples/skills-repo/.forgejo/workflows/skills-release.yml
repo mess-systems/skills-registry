@@ -13,12 +13,12 @@ jobs:
     steps:
       - uses: https://code.forgejo.org/actions/checkout@v4
         with: { fetch-depth: 0 }
-      # mess-skills is not published yet: run it from the prototype/ directory of skills-registry.
-      - name: Install mess-skills from prototype/
+      # mess-skills is not published yet: run it from a checkout of skills-registry.
+      - name: Install mess-skills from source
         run: |
           git clone --depth 1 https://github.com/mess-systems/skills-registry.git "$RUNNER_TEMP/mess-skills"
-          (cd "$RUNNER_TEMP/mess-skills/prototype" && bun install --frozen-lockfile)
-          printf '#!/bin/sh\nexec bun "%s/mess-skills/prototype/bin/mess-skills.ts" "$@"\n' "$RUNNER_TEMP" > /usr/local/bin/mess-skills
+          (cd "$RUNNER_TEMP/mess-skills" && bun install --frozen-lockfile)
+          printf '#!/bin/sh\nexec bun "%s/mess-skills/bin/mess-skills.ts" "$@"\n' "$RUNNER_TEMP" > /usr/local/bin/mess-skills
           chmod +x /usr/local/bin/mess-skills
       - run: mess-skills validate
       - if: startsWith(forgejo.ref, 'refs/tags/skills-')

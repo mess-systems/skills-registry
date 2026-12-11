@@ -11,4 +11,4 @@ issue form.
 | `finance/token-spend-report` | finance | restricted audience; script that reaches the network |
 | `platform/legacy-deploy-notes` | engineering | revoked: hidden from marketplaces and the MCP server |
 
-Run `../../demo.sh` from the prototype root to see the whole flow.
+Run `../../demo.sh` from the repository root to see the whole flow.

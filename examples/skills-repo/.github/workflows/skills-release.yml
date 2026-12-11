@@ -17,14 +17,14 @@ jobs:
         with: { bun-version: "1.4.4" }
       - uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
-      # mess-skills is not published yet: run it from the prototype/ directory of skills-registry.
+      # mess-skills is not published yet: run it from a checkout of skills-registry.
       - uses: actions/checkout@v5
         with: { repository: mess-systems/skills-registry, path: .mess-skills }
-      - name: Install mess-skills from prototype/
+      - name: Install mess-skills from source
         run: |
-          (cd .mess-skills/prototype && bun install --frozen-lockfile)
+          (cd .mess-skills && bun install --frozen-lockfile)
           mkdir -p "$HOME/.local/bin"
-          printf '#!/bin/sh\nexec bun "%s/.mess-skills/prototype/bin/mess-skills.ts" "$@"\n' "$GITHUB_WORKSPACE" > "$HOME/.local/bin/mess-skills"
+          printf '#!/bin/sh\nexec bun "%s/.mess-skills/bin/mess-skills.ts" "$@"\n' "$GITHUB_WORKSPACE" > "$HOME/.local/bin/mess-skills"
           chmod +x "$HOME/.local/bin/mess-skills"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - run: mess-skills validate
@@ -41,14 +41,14 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: "1.4.4" }
-      # mess-skills is not published yet: run it from the prototype/ directory of skills-registry.
+      # mess-skills is not published yet: run it from a checkout of skills-registry.
       - uses: actions/checkout@v5
         with: { repository: mess-systems/skills-registry, path: .mess-skills }
-      - name: Install mess-skills from prototype/
+      - name: Install mess-skills from source
         run: |
-          (cd .mess-skills/prototype && bun install --frozen-lockfile)
+          (cd .mess-skills && bun install --frozen-lockfile)
           mkdir -p "$HOME/.local/bin"
-          printf '#!/bin/sh\nexec bun "%s/.mess-skills/prototype/bin/mess-skills.ts" "$@"\n' "$GITHUB_WORKSPACE" > "$HOME/.local/bin/mess-skills"
+          printf '#!/bin/sh\nexec bun "%s/.mess-skills/bin/mess-skills.ts" "$@"\n' "$GITHUB_WORKSPACE" > "$HOME/.local/bin/mess-skills"
           chmod +x "$HOME/.local/bin/mess-skills"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Check that the tag is signed

@@ -1,4 +1,4 @@
-# skills-registry prototype (`mess-skills`)
+# Using mess-skills
 
 **skills-registry from mess.systems** is an open, vendor-neutral layer for governing how [Agent Skills](https://agentskills.io/specification) reach your people. Skills stay in your Git repositories and go through review like code. skills-registry checks, versions and signs each release once, then publishes it to the marketplaces your AI clients already use, starting with Claude Code and VS Code with GitHub Copilot. It has no server and no database of its own: it runs in your CI.
 
@@ -37,7 +37,7 @@ Requirements: [Bun](https://bun.sh) 1.4.1 or later (tested with 1.4.4). No netwo
 
 ```sh
 git clone https://github.com/mess-systems/skills-registry.git
-cd skills-registry/prototype
+cd skills-registry
 bun install
 ./demo.sh        # end-to-end: validate, build, sign, verify, gen, catalog, MCP server, revoke, audit
 bun test         # 110 tests (2 skip without cosign or a Sigstore OIDC token)
@@ -71,7 +71,7 @@ mess-skills serve --trust trust.json --issuer https://idp.example.com/realms/mai
   --groups-claim groups --audit audit.jsonl
 ```
 
-Until the CLI is published, run it from `prototype/` as `bun bin/mess-skills.ts <command>`. Example CI workflows are in [`examples/skills-repo/.github/workflows`](examples/skills-repo/.github/workflows/skills-release.yml) (keyless) and [`examples/skills-repo/.forgejo/workflows`](examples/skills-repo/.forgejo/workflows/skills-release.yml) (own key).
+Until the CLI is published, run it from the repository root as `bun bin/mess-skills.ts <command>`. Example CI workflows are in [`examples/skills-repo/.github/workflows`](../examples/skills-repo/.github/workflows/skills-release.yml) (keyless) and [`examples/skills-repo/.forgejo/workflows`](../examples/skills-repo/.forgejo/workflows/skills-release.yml) (own key).
 
 To check generated marketplaces with the real vendor CLIs (needs network, uses a temporary `HOME`, no sign-in): `scripts/client-check.sh .demo/repo/generated/marketplaces/example-skills-finance finance-token-spend-report`.
 
@@ -114,7 +114,7 @@ flowchart LR
 - **Release** `registry/releases/<namespace>/<skill>/<version>/`: `skill.tar.gz`, `release.json` (`kind: SkillRelease`), `spec.json` (the exact signed bytes: canonical JSON of `spec`), and `release.sig.json` (+ `spec.json.sig` for ECDSA) or `release.sigstore.json` (Sigstore bundle).
 - **Index** `registry/index.json` (`kind: SkillIndex`): per skill the owner, reviewers, audiences, status, `latest` (stable) and `latestBeta`, and every version with its digest and lifecycle.
 - **Trust policy** `trust.json`: `{"keys": ["<pem path>"], "keyless": [{"issuer": "...", "identity": "..."}]}`. `gen`, `catalog` and `serve` only use releases whose signature verifies.
-- **JSON Schemas** for all of these are in [`schemas/`](schemas/) (`mess-skills schemas` regenerates them; a test keeps them in sync).
+- **JSON Schemas** for all of these are in [`schemas/`](../schemas/) (`mess-skills schemas` regenerates them; a test keeps them in sync).
 - **Lifecycle:** `active`, `deprecated` (still delivered, marked), `archived` (kept in history, not delivered), `revoked` (not delivered, denied by the MCP server; a revoked version stays revoked).
 
 ## Requirements covered
@@ -155,6 +155,6 @@ Bun 1.4.4, MCP TypeScript SDK 2.4.0 (`@modelcontextprotocol/server` and `client`
 - Code: [Apache License 2.0](../LICENSE).
 - Documentation (Markdown files in this directory): [CC BY 4.0](../LICENSE-docs).
 
-See [NOTICE](NOTICE). Every commit carries a DCO sign-off (`git commit -s`).
+See [NOTICE](../NOTICE). Every commit carries a DCO sign-off (`git commit -s`).
 
 **Not affiliated.** skills-registry by mess.systems is not affiliated with nikships/skills-registry or skillsregistry.net.
