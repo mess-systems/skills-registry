@@ -4,11 +4,50 @@
   "disable": [],
   "urlHosts": {
     "enabled": true,
-    "hosts": []
+    "hosts": [
+      "agent-plugins.org",
+      "api.adoptium.net",
+      "backstage.io",
+      "central.sonatype.com",
+      "claude.com",
+      "code.claude.com",
+      "code.forgejo.org",
+      "connect2id.com",
+      "cursor.com",
+      "docs.sigstore.dev",
+      "docs.stacklok.com",
+      "geminicli.com",
+      "github.blog",
+      "goharbor.io",
+      "learn.chatgpt.com",
+      "mess.systems",
+      "modelcontextprotocol.io",
+      "modelcontextprotocol.org",
+      "repo1.maven.org",
+      "research.snyk.io",
+      "slsa.dev",
+      "techcommunity.microsoft.com",
+      "www.bouncycastle.org"
+    ]
   },
   "language": {
     "enabled": true,
-    "scripts": ["Cyrillic", "Han", "Hiragana", "Katakana", "Hangul", "Arabic", "Hebrew", "Thai"],
-    "allowPaths": ["**/i18n/**", "**/locales/**", "**/l10n/**"]
+    "scripts": [
+      "Cyrillic",
+      "Han",
+      "Hiragana",
+      "Katakana",
+      "Hangul",
+      "Arabic",
+      "Hebrew",
+      "Thai"
+    ],
+    "allowPaths": [
+      "**/i18n/**",
+      "**/locales/**",
+      "**/l10n/**",
+      "docs/requirements/**",
+      "docs/adr/ADR-001-kotlin-jvm-target.md"
+    ]
   }
 }

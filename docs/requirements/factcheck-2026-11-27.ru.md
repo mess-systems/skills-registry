@@ -13,8 +13,8 @@
 
 | № | Где в документе | В документе | По первоисточнику | Что сделать |
 |---|---|---|---|---|
-| F-1 | раздел 7.1, источники | Harbor v2.15.5 (12.11.2026) как текущая версия | v2.15.5 — патч старой ветки 2.15. Новейший minor — [v2.16.0 от 10.11.2026](https://github.com/goharbor/harbor/releases/tag/v2.16.0) | писать «Harbor v2.16.0 (ветка 2.15 поддерживается, v2.15.5)» |
-| F-2 | SR-FR-SIG-009, Q-3 | «принимает ли публичный Fulcio токены Forgejo — **проверить**» | В [конфиге издателей Fulcio](https://github.com/sigstore/fulcio/blob/main/config/identity/config.yaml) 22 издателя, Forgejo, Gitea и Codeberg среди них нет. На [странице OIDC в Fulcio](https://docs.sigstore.dev/certificate_authority/oidc-in-fulcio/) их тоже нет | Q-3 можно закрыть: для Forgejo Actions нужен свой ключ или частный Fulcio (как и записано в SR-FR-SIG-009) |
+| F-1 | раздел 7.1, источники | Harbor v2.15.5 (12.11.2026) как текущая версия | v2.15.5: патч старой ветки 2.15. Новейший minor, [v2.16.0 от 10.11.2026](https://github.com/goharbor/harbor/releases/tag/v2.16.0) | писать «Harbor v2.16.0 (ветка 2.15 поддерживается, v2.15.5)» |
+| F-2 | SR-FR-SIG-009, Q-3 | «принимает ли публичный Fulcio токены Forgejo: **проверить**» | В [конфиге издателей Fulcio](https://github.com/sigstore/fulcio/blob/main/config/identity/config.yaml) 22 издателя, Forgejo, Gitea и Codeberg среди них нет. На [странице OIDC в Fulcio](https://docs.sigstore.dev/certificate_authority/oidc-in-fulcio/) их тоже нет | Q-3 можно закрыть: для Forgejo Actions нужен свой ключ или частный Fulcio (как и записано в SR-FR-SIG-009) |
 | F-3 | источники, SEP-2640 | «Final, 13.09.2026» | На [странице SEP](https://modelcontextprotocol.io/seps/2640-skills-extension) статус Final подтверждён; указана дата создания 2026-04-23, даты перехода в Final на странице нет | оставить «Final», дату пометить «**проверить**» |
 | F-4 | раздел 8 | «… revoke, serve с JWT и группами, 110 тестов» | верно для коммита `7488f0a`: 110 тестов, из них 108 проходят, 2 пропускаются без cosign или OIDC-токена Sigstore | оставить; в публичной редакции уточнено «108 проходят, 2 пропускаются» |
 
@@ -22,7 +22,7 @@
 
 | Утверждение в документе | Источник | Итог |
 |---|---|---|
-| Kotlin 2.4.21 от 08.10.2026 — последний релиз | [JetBrains/kotlin releases](https://github.com/JetBrains/kotlin/releases) | верно для стабильных; есть pre-release 2.5.0-RC2 от 25.11.2026 |
+| Kotlin 2.4.21 от 08.10.2026: последний релиз | [JetBrains/kotlin releases](https://github.com/JetBrains/kotlin/releases) | верно для стабильных; есть pre-release 2.5.0-RC2 от 25.11.2026 |
 | JDK LTS 25, последний feature-релиз 27 | [Adoptium API](https://api.adoptium.net/v3/info/available_releases) | верно (`most_recent_lts` 25, `most_recent_feature_release` 27, tip 28) |
 | Gradle 9.9.2 от 19.11.2026 | [gradle releases](https://github.com/gradle/gradle/releases) | верно |
 | kotlin-sdk 0.16.0 от 27.10.2026, без Skills | [releases](https://github.com/modelcontextprotocol/kotlin-sdk/releases), Maven Central `io.modelcontextprotocol:kotlin-sdk` | верно |
@@ -44,11 +44,11 @@
 
 ## Не проверялось (остаётся «проверить» в документе)
 
-- Q-4 — поддержка SEP-2640 в клиентах (матрица ведётся сообществом).
-- Q-5 — подпись выпусков в SkillHub.
-- Q-8 — совместимость с API MCP Registry.
-- Q-10 — дата редакции спецификации Agent Skills.
-- Q-12 — подпись своим ключом и Rekor v2 в sigstore-java.
+- Q-4: поддержка SEP-2640 в клиентах (матрица ведётся сообществом).
+- Q-5: подпись выпусков в SkillHub.
+- Q-8: совместимость с API MCP Registry.
+- Q-10: дата редакции спецификации Agent Skills.
+- Q-12: подпись своим ключом и Rekor v2 в sigstore-java.
 - Пометки «**проверить**» в SR-NFR-IMPL-004…009 и строки «?» в таблице раздела 7.
 
 Для этих пунктов нужен разбор документации или пробная сборка. Сверкой версий их не закрыть.

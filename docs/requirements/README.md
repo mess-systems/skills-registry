@@ -2,7 +2,7 @@
 
 [English index](README.en.md)
 
-Здесь лежат требования к skills-registry от mess.systems: от MVP v0.1 до enterprise-уровня v1.x. Статус — черновик. Требования не утверждены, нумерация может измениться при переносе в формат [шаблона требований](https://github.com/mess-systems/requirements).
+Здесь лежат требования к skills-registry от mess.systems: от MVP v0.1 до enterprise-уровня v1.x. Статус: черновик. Требования не утверждены, нумерация может измениться при переносе в формат [шаблона требований](https://github.com/mess-systems/requirements).
 
 | Файл | Что внутри |
 |---|---|
@@ -16,13 +16,13 @@
 
 ## Как читать ID
 
-- `SR-BR-NNN` — бизнес-требования.
-- `SR-FR-<область>-NNN` — функциональные требования, 20 областей: FMT, SRC, REL, LC, POL, SIG, SCAN, CAT, MP, MCP, CLI, API, PKG, CFG, TEN, AUD, TEL, MIR, I18N, ADM.
-- `SR-NFR-<область>-NNN` — нефункциональные требования.
-- `SR-INT-NNN` — интеграции.
-- `SKR-<тип>-NNN` — ранние черновики. Как они соответствуют `SR-*`, описано в [skr-reconciliation.ru.md](skr-reconciliation.ru.md).
+- `SR-BR-NNN`: бизнес-требования.
+- `SR-FR-<область>-NNN`: функциональные требования, 20 областей: FMT, SRC, REL, LC, POL, SIG, SCAN, CAT, MP, MCP, CLI, API, PKG, CFG, TEN, AUD, TEL, MIR, I18N, ADM.
+- `SR-NFR-<область>-NNN`: нефункциональные требования.
+- `SR-INT-NNN`: интеграции.
+- `SKR-<тип>-NNN`: ранние черновики. Как они соответствуют `SR-*`, описано в [skr-reconciliation.ru.md](skr-reconciliation.ru.md).
 
-Приоритет — MoSCoW. Фаза — v0.1 (MVP), v0.2 (MCP-пилот), v0.3 (OCI, air-gap), v1.0, v1.x.
+Приоритет: MoSCoW. Фаза: v0.1 (MVP), v0.2 (MCP-пилот), v0.3 (OCI, air-gap), v1.0, v1.x.
 
 ## Что открыто
 
