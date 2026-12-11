@@ -8,3 +8,5 @@ All notable changes to skills-registry. The version is the Git tag (`vX.Y.Z`). R
 - The TypeScript/Bun implementation moved from `prototype/` to the repository root. Usage: `docs/usage.md`.
 - Baseline OpenSpec specs for skill validation, release signing, marketplace generation, catalogue and MCP delivery; proposed changes sr-chg-001 to sr-chg-005.
 - ESLint with the factory rules; TypeScript 6.0.
+- Proposed change sr-chg-006: translate the Russian requirements and ADR-001 into English; until then they stay a language exception in `pipeline/forbidden.json`.
+- sr-chg-001 (release governance) approved by the maintainer.
