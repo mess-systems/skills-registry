@@ -67,6 +67,9 @@
           "minItems": 1,
           "type": "array"
         },
+        "author": {
+          "type": "string"
+        },
         "channel": {
           "enum": [
             "stable",

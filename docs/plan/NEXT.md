@@ -8,9 +8,7 @@ Read this file first, then the change, then the requirements it links. See "Work
 
 ## Ready to implement
 
-| Change | Requirements | Milestone | Issues |
-|---|---|---|---|
-| [sr-chg-001-release-governance](../../openspec/changes/sr-chg-001-release-governance/proposal.md) | SR-FR-SRC-006, SR-FR-REL-006, SR-FR-LC-002, SR-FR-LC-004, SR-FR-REL-001, SR-FR-REL-009, SR-FR-LC-001, SR-FR-LC-006, SR-FR-AUD-001, SR-BR-002, SR-FR-CAT-002 | v0.1.0 | #5 |
+None.
 
 ## In progress
 
@@ -25,6 +23,7 @@ None.
 | [sr-chg-004-more-clients-and-catalog-filters](../../openspec/changes/sr-chg-004-more-clients-and-catalog-filters/proposal.md) | SR-BR-001, SR-FR-CAT-005, SR-FR-CAT-003, SR-FR-TEL-004 | v0.1.0 | change not approved; no issue yet |
 | [sr-chg-005-policies-and-mcp-v0-2](../../openspec/changes/sr-chg-005-policies-and-mcp-v0-2/proposal.md) | SR-FR-LC-003, SR-FR-POL-006, SR-FR-POL-011, SR-FR-AUD-002, SR-NFR-COMP-001, SR-NFR-OBS-002 | v0.2.0 | change not approved; no issue yet |
 | [sr-chg-006-english-requirements-and-adr](../../openspec/changes/sr-chg-006-english-requirements-and-adr/proposal.md) | none | v0.1.0 | change not approved; no issue yet |
+| [sr-chg-007-release-governance-reports](../../openspec/changes/sr-chg-007-release-governance-reports/proposal.md) | SR-FR-LC-004, SR-FR-REL-001, SR-FR-REL-009, SR-FR-LC-001, SR-FR-LC-006, SR-FR-AUD-001, SR-BR-002, SR-FR-CAT-002 | v0.1.0 | change not approved |
 
 ## Gates outside this file
 
