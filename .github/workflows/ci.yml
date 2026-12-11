@@ -1,0 +1,17 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  pipeline:
+    # Pinned to a tag of the factory. Renovate raises it (see renovate.json). Pin by commit SHA for stricter supply chain control.
+    uses: mess-systems/app-factory/.github/workflows/reusable-ci.yml@v0.4.0
+    with:
+      run-build: false
+      run-test: true
+      run-lint: true
+      run-e2e: false

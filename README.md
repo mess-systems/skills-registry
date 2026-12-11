@@ -2,7 +2,7 @@
 
 **skills-registry from mess.systems** is an open, vendor-neutral layer for governing how [Agent Skills](https://agentskills.io/specification) reach your people. Skills stay in your Git repositories and go through review like code. skills-registry checks, versions and signs each release once, then publishes it to the marketplaces your AI clients already use, starting with Claude Code and VS Code with GitHub Copilot. It has no server and no database of its own: it runs in your CI.
 
-> **Status: pre-alpha.** A working TypeScript-on-Bun prototype lives in [`prototype/`](prototype/) (see [`prototype/README.md`](prototype/README.md) for install, `bun test` and `./demo.sh`). Draft product requirements (revision 2) are in [`docs/requirements/`](docs/requirements/). The target platform is Kotlin/JVM; that decision is recorded in [ADR-001](docs/adr/ADR-001-kotlin-jvm-target.md). Interfaces and file formats will change without notice until `v0.1.0`.
+> **Status: pre-alpha.** A working TypeScript-on-Bun implementation of `mess-skills` lives in this repository (see [`docs/usage.md`](docs/usage.md) for install, `bun test` and `./demo.sh`). Development follows the [app-factory](https://github.com/mess-systems/app-factory) process: OpenSpec changes in [`openspec/`](openspec/), the next step in [`docs/plan/NEXT.md`](docs/plan/NEXT.md). Draft product requirements (revision 2) are in [`docs/requirements/`](docs/requirements/). The target platform is Kotlin/JVM; that decision is recorded in [ADR-001](docs/adr/ADR-001-kotlin-jvm-target.md). Interfaces and file formats will change without notice until `v0.1.0`.
 
 Choose your entry point: [For leaders](#for-leaders) or [For engineers](#for-engineers).
 
@@ -35,7 +35,7 @@ People get approved skills inside the assistant they already use, without a term
 
 ## Implementation language
 
-- **Prototype:** TypeScript on [Bun](https://bun.sh), with the MCP TypeScript SDK v2.4.0 (`ext/skills`) and [sigstore-js](https://github.com/sigstore/sigstore-js). Requires Bun 1.4.1 or later and `@sigstore/core` 4.0.2 or later: earlier versions fail Sigstore verification under Bun. The working prototype is in [`prototype/`](prototype/).
+- **Prototype:** TypeScript on [Bun](https://bun.sh), with the MCP TypeScript SDK v2.4.0 (`ext/skills`) and [sigstore-js](https://github.com/sigstore/sigstore-js). Requires Bun 1.4.1 or later and `@sigstore/core` 4.0.2 or later: earlier versions fail Sigstore verification under Bun. Usage: [`docs/usage.md`](docs/usage.md).
 - **Target:** a stable Kotlin build with the MCP Kotlin SDK and [sigstore-java](https://github.com/sigstore/sigstore-java), once the Kotlin SDK ships the Skills extension in a release.
 - File formats and behaviour tests do not depend on the language, so the move does not change the contract.
 

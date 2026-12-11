@@ -5,7 +5,7 @@
 - Связанные требования: SR-NFR-IMPL-001, SR-NFR-IMPL-002, SR-NFR-IMPL-003, SR-NFR-IMPL-004, SR-NFR-IMPL-008, SR-NFR-PORT-002, SR-FR-CLI-003; ограничения C-8, C-10; вопрос Q-1 (закрыт), Q-11
 
 ## Контекст
-Есть рабочий прототип `mess-skills` на TypeScript/Bun в [`prototype/`](../../prototype/). Он использует MCP TypeScript SDK 2.4.0 (`ext/skills`, SEP-2640) и sigstore-js. Для промышленной сборки нужны:
+Есть рабочий прототип `mess-skills` на TypeScript/Bun в [the repository root](../../). Он использует MCP TypeScript SDK 2.4.0 (`ext/skills`, SEP-2640) и sigstore-js. Для промышленной сборки нужны:
 
 - нативный CLI с быстрым стартом (SR-NFR-PERF-004);
 - зрелые библиотеки подписи, git и OIDC на JVM (SR-NFR-IMPL-004…006);
@@ -13,7 +13,7 @@
 
 Q-1 («на чём писать промышленную сборку») закрыт 27.11.2026: Kotlin на JVM.
 
-Ограничение C-10 запрещает строить целевую сборку на неофициальном форке MCP SDK. На 27.11.2026 в kotlin-sdk нет Skills Extension: последний релиз — [0.16.0 от 27.10.2026](https://github.com/modelcontextprotocol/kotlin-sdk/releases). Поддержка SEP-2640 в работе: [PR #1215](https://github.com/modelcontextprotocol/kotlin-sdk/pull/1215) открыт, [issue #1020](https://github.com/modelcontextprotocol/kotlin-sdk/issues/1020) стоит в milestone 0.17.0.
+Ограничение C-10 запрещает строить целевую сборку на неофициальном форке MCP SDK. На 27.11.2026 в kotlin-sdk нет Skills Extension: последний релиз, [0.16.0 от 27.10.2026](https://github.com/modelcontextprotocol/kotlin-sdk/releases). Поддержка SEP-2640 в работе: [PR #1215](https://github.com/modelcontextprotocol/kotlin-sdk/pull/1215) открыт, [issue #1020](https://github.com/modelcontextprotocol/kotlin-sdk/issues/1020) стоит в milestone 0.17.0.
 
 ## Варианты
 | | A. Kotlin/JVM + прототип как эталон | B. Довести прототип TS/Bun до промышленного | C. Kotlin сейчас со своей реализацией `skills/*` |
@@ -25,19 +25,19 @@ Q-1 («на чём писать промышленную сборку») зак�
 ## Решение
 Вариант A.
 
-- **Целевая реализация** — Kotlin на JVM:
+- **Целевая реализация**: Kotlin на JVM:
   - JDK LTS 25, сборка Gradle;
   - официальный `io.modelcontextprotocol:kotlin-sdk`, sigstore-java, JGit, Nimbus JOSE+JWT;
   - CLI собирается в нативный образ GraalVM.
 
-  Версии и состав — в SR-NFR-IMPL-001…010.
+  Версии и состав: в SR-NFR-IMPL-001…010.
 - **Прототип на TypeScript/Bun** остаётся эталоном поведения:
   - новое поведение сначала фиксируется в нём и в контрактных тестах; языконезависимый набор (каталог вроде `prototype/contract/`) ещё предстоит выделить (SR-NFR-PORT-002, SR-NFR-IMPL-002);
   - Kotlin-сборка должна проходить тот же набор (SR-NFR-PORT-002);
   - расхождение двух реализаций считается дефектом одной из них;
   - после паритета прототип замораживается и используется только для контрактных тестов.
 - **Контракт** не зависит от языка реализации. Его составляют:
-  - JSON Schema форматов (`prototype/schemas/`);
+  - JSON Schema форматов (`schemas/`);
   - эталонные входы и ожидаемые выходы;
   - сценарии CLI и MCP.
 
@@ -56,7 +56,7 @@ Q-1 («на чём писать промышленную сборку») зак�
 ## Последствия
 - Проще: корпоративная эксплуатация на JVM; один Gradle-проект с модулями `core`, `cli`, `mcp-server`, `generators`; зрелые библиотеки подписи и git.
 - Сложнее: до паритета живут две реализации. Каждая новая функция требует контрактного теста, и прототип нужно держать зелёным.
-- До выхода kotlin-sdk со Skills все функции v0.1–v0.2 доводятся в прототипе. Релизы CLI до готовности Kotlin-сборки — релизы прототипа (SR-FR-CLI-003).
+- До выхода kotlin-sdk со Skills все функции v0.1-v0.2 доводятся в прототипе. Релизы CLI до готовности Kotlin-сборки: релизы прототипа (SR-FR-CLI-003).
 - Проверить после старта переноса:
   - совместимость kotlin-sdk, Ktor, sigstore-java, JGit и Bouncy Castle с GraalVM native image;
   - взаимную проверку подписей прототипа и Kotlin-сборки;
