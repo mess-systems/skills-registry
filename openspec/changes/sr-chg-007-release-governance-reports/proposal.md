@@ -37,5 +37,5 @@ None.
 - Requirements: SR-FR-LC-004, SR-FR-REL-001, SR-FR-REL-009, SR-FR-LC-001, SR-FR-LC-006, SR-FR-AUD-001, SR-BR-002, SR-FR-CAT-002
 - Design: none
 - Milestone: v0.1.0
-- Issues: #5
-- Blocked by: sr-chg-001-release-governance
+- Issues: #8
+- Blocked by: none

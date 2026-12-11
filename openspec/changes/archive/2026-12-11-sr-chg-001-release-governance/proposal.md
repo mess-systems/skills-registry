@@ -28,7 +28,7 @@ None.
 
 ## Traceability
 
-- Status: approved
+- Status: done
 - Requirements: SR-FR-SRC-006, SR-FR-REL-006, SR-FR-LC-002
 - Design: none
 - Milestone: v0.1.0
