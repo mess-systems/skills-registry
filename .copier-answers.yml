@@ -1,5 +1,5 @@
 # Changes here will be overwritten by Copier. Never edit this file by hand: run `copier update`.
-_commit: v0.4.0
+_commit: v0.4.1
 _src_path: gh:mess-systems/app-factory
 factory_repo: mess-systems/app-factory
 has_ui: false
@@ -10,3 +10,4 @@ project_name: skills-registry
 project_slug: skills-registry
 require_dco: true
 requirements_repo: ''
+starter_code: false

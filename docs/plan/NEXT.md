@@ -8,7 +8,9 @@ Read this file first, then the change, then the requirements it links. See "Work
 
 ## Ready to implement
 
-None.
+| Change | Requirements | Milestone | Issues |
+|---|---|---|---|
+| [sr-chg-001-release-governance](../../openspec/changes/sr-chg-001-release-governance/proposal.md) | SR-FR-SRC-006, SR-FR-REL-006, SR-FR-LC-002, SR-FR-LC-004, SR-FR-REL-001, SR-FR-REL-009, SR-FR-LC-001, SR-FR-LC-006, SR-FR-AUD-001, SR-BR-002, SR-FR-CAT-002 | v0.1.0 | #5 |
 
 ## In progress
 
@@ -18,7 +20,6 @@ None.
 
 | Change | Requirements | Milestone | Blockers |
 |---|---|---|---|
-| [sr-chg-001-release-governance](../../openspec/changes/sr-chg-001-release-governance/proposal.md) | SR-FR-SRC-006, SR-FR-REL-006, SR-FR-LC-002, SR-FR-LC-004, SR-FR-REL-001, SR-FR-REL-009, SR-FR-LC-001, SR-FR-LC-006, SR-FR-AUD-001, SR-BR-002, SR-FR-CAT-002 | v0.1.0 | no issue yet |
 | [sr-chg-002-contract-tests-and-docs](../../openspec/changes/sr-chg-002-contract-tests-and-docs/proposal.md) | SR-NFR-PORT-002, SR-NFR-IMPL-002, SR-FR-CLI-001, SR-FR-ADM-003, SR-NFR-SEC-001, SR-NFR-PORT-004, SR-FR-I18N-001 | v0.1.0 | change not approved; no issue yet |
 | [sr-chg-003-formats-scanners-signing-ci](../../openspec/changes/sr-chg-003-formats-scanners-signing-ci/proposal.md) | SR-FR-FMT-001, SR-FR-FMT-002, SR-FR-FMT-003, SR-FR-FMT-004, SR-FR-FMT-007, SR-FR-SCAN-001, SR-FR-SCAN-002, SR-FR-SCAN-003, SR-FR-SIG-002, SR-NFR-SEC-002, SR-NFR-SEC-005, SR-FR-CLI-002, SR-FR-SIG-009 | v0.1.0 | change not approved; no issue yet |
 | [sr-chg-004-more-clients-and-catalog-filters](../../openspec/changes/sr-chg-004-more-clients-and-catalog-filters/proposal.md) | SR-BR-001, SR-FR-CAT-005, SR-FR-CAT-003, SR-FR-TEL-004 | v0.1.0 | change not approved; no issue yet |
