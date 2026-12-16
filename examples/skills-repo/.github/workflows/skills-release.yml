@@ -28,6 +28,46 @@ jobs:
           chmod +x "$HOME/.local/bin/mess-skills"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - run: mess-skills validate
+      # Report-only external skill scanners (first step of SR-FR-SCAN-001): the
+      # pinned scanners are installed below and run by scripts/scan-skills.sh from
+      # the skills-registry checkout; skillspector always with --no-llm, skill-scanner
+      # without LLM options, so no skill content leaves the runner and no secrets are
+      # used. Findings never fail this job; a scanner run error does. Reports (JSON +
+      # SARIF per skill) are uploaded as one artifact, the summary table goes to the
+      # job summary.
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Install skill scanners (pinned versions, no LLM)
+        run: python -m pip install skillspector==2.14.0 cisco-ai-skill-scanner==2.3.3
+      - name: Scan skills (report-only)
+        env:
+          SCANNER_OUTPUT: ${{ runner.temp }}/skill-scanner-reports
+        run: |
+          set -euo pipefail
+          # Scan scope: on a pull request, the skills changed in the PR (derived from
+          # the diff against the base); when the diff touches no skill, and on tag
+          # pushes, all skills under skills/ are scanned.
+          roots=(skills)
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            mapfile -t changed < <(git diff --name-only "${{ github.event.pull_request.base.sha }}...HEAD" -- skills/ | sort -u)
+            pr_roots=()
+            for f in "${changed[@]}"; do
+              d="skills/$(printf '%s' "$f" | cut -d/ -f2-3)"
+              if [ -f "$d/SKILL.md" ]; then pr_roots+=("$d"); fi
+            done
+            if [ "${#pr_roots[@]}" -gt 0 ]; then
+              mapfile -t roots < <(printf '%s\n' "${pr_roots[@]}" | sort -u)
+            fi
+          fi
+          echo "scanning: ${roots[*]}"
+          .mess-skills/scripts/scan-skills.sh "$SCANNER_OUTPUT" "${roots[@]}"
+      - name: Upload scanner reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: skill-scanner-reports
+          path: ${{ runner.temp }}/skill-scanner-reports
+          if-no-files-found: warn
   release:
     if: startsWith(github.ref, 'refs/tags/skills-')
     needs: check
