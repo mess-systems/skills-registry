@@ -8,8 +8,8 @@
 #     skillspector==2.14.0), always run with --no-llm: static analysis only, no skill
 #     content is sent to any LLM provider.
 #   - Cisco skill-scanner, PyPI package `cisco-ai-skill-scanner` (the calling workflow
-#     pins cisco-ai-skill-scanner==2.3.3), run without --use-llm, --use-virustotal,
-#     --use-aidefense or --use-osv: core analyzers only.
+#     pins cisco-ai-skill-scanner==2.3.3), run without its LLM, VirusTotal, AI Defense
+#     or OSV options: core analyzers only.
 #
 # Usage:
 #   scripts/scan-skills.sh <output-dir> <skill-root> [<skill-root> ...]
