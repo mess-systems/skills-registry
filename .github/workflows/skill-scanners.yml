@@ -1,0 +1,40 @@
+# Report-only external skill scanners (first step of SR-FR-SCAN-001): on every pull
+# request, NVIDIA SkillSpector 2.14.0 (PyPI package `skillspector`, run with --no-llm,
+# so no skill content goes to any LLM provider) and Cisco skill-scanner 2.3.3 (PyPI
+# package `cisco-ai-skill-scanner`, no LLM, VirusTotal, AI Defense or OSV options) scan
+# the example skills in examples/skills-repo/skills.
+#
+# Findings never fail this job; only a scanner that could not run or produced no valid
+# report does (shown as an ::error:: annotation). No secrets are used. Third-party
+# actions are pinned by major tag, as in the other workflows of this repository.
+name: Skill scanners
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install skill scanners (pinned versions, no LLM)
+        run: python -m pip install skillspector==2.14.0 cisco-ai-skill-scanner==2.3.3
+      # scripts/scan-skills.sh runs skillspector with --no-llm and skill-scanner
+      # without any LLM options. Reports (JSON + SARIF per skill) go to an artifact and
+      # a Markdown table to the job summary; the step fails only on run errors.
+      - name: Scan example skills (report-only)
+        run: scripts/scan-skills.sh "${{ runner.temp }}/skill-scanner-reports" examples/skills-repo/skills
+      - name: Upload scanner reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: skill-scanner-reports
+          path: ${{ runner.temp }}/skill-scanner-reports
+          if-no-files-found: warn
