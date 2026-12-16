@@ -73,6 +73,17 @@ mess-skills serve --trust trust.json --issuer https://idp.example.com/realms/mai
 
 Until the CLI is published, run it from the repository root as `bun bin/mess-skills.ts <command>`. Example CI workflows are in [`examples/skills-repo/.github/workflows`](../examples/skills-repo/.github/workflows/skills-release.yml) (keyless) and [`examples/skills-repo/.forgejo/workflows`](../examples/skills-repo/.forgejo/workflows/skills-release.yml) (own key).
 
+### Report-only skill scanners in CI
+
+Two external skill scanners run in CI in report-only mode (first step of SR-FR-SCAN-001; blocking on findings is a later step):
+
+- **NVIDIA SkillSpector 2.14.0** (PyPI package `skillspector`), always with `--no-llm`, so no skill content is sent to any LLM provider. Its dependency check still sends package names and versions (not file contents) to OSV.dev.
+- **Cisco skill-scanner 2.3.3** (PyPI package `cisco-ai-skill-scanner`), without the LLM, VirusTotal, AI Defense or OSV options. The requirements document names 2.3.2 as an example; we pin 2.3.3, the latest release as of 2026-12-15.
+
+`.github/workflows/skill-scanners.yml` runs both on every pull request against the example skills in `examples/skills-repo/skills/`, and the example consumer workflows run the same scanners in their `check` job via [`scripts/scan-skills.sh`](../scripts/scan-skills.sh). On pull requests the GitHub example scans the skills changed in the PR (from the diff against the base); when the diff touches no skill, and on tag pushes, it scans all skills. The Forgejo example scans all skills on every run, because the PR-diff scope needs the `github.event` payload, and installs Python 3.13 via uv from GitHub releases because its container image has no Python 3.12+.
+
+Each run writes JSON and SARIF per skill and scanner, plus the scanner exit code, into an output directory outside the repository tree (under the runner temp dir). The workflows upload that directory as one artifact named `skill-scanner-reports`, and a Markdown summary table (skill, scanner, version, score or max severity, recommendation or `is_safe`, counts by severity, completeness, exit code) is appended to the job summary through `$GITHUB_STEP_SUMMARY`, which Forgejo runners also support. Findings never fail the job in this step; a scanner that could not run or produced no valid report fails it and is shown as an `::error::` annotation. No secrets are used, and there is no pull request comment (that would need `pull-requests: write`). Third-party actions are pinned by major tag, as in the other workflows of this repository.
+
 To check generated marketplaces with the real vendor CLIs (needs network, uses a temporary `HOME`, no sign-in): `scripts/client-check.sh .demo/repo/generated/marketplaces/example-skills-finance finance-token-spend-report`.
 
 ## Architecture
@@ -145,7 +156,7 @@ Bun 1.4.4, MCP TypeScript SDK 2.4.0 (`@modelcontextprotocol/server` and `client`
 - **Keyless signing is implemented but not exercised here:** it needs a CI OIDC token (GitHub Actions with `id-token: write`, or `SIGSTORE_ID_TOKEN`). Its test is skipped without one. Verification with sigstore-js under Bun was checked against a public Sigstore bundle. Whether Forgejo Actions tokens are accepted by the public Fulcio is still open; Forgejo uses own-key mode for now. Bun before 1.4.1 or `@sigstore/core` before 4.0.2 fail Sigstore verification silently, so both are pinned.
 - **VS Code itself was not run** (no desktop here); its Copilot CLI sibling installs the generated marketplace, and VS Code reads the same Agent Plugins and Claude formats according to its documentation.
 - **MCP clients:** the server was tested with the MCP TypeScript SDK client (`SkillsClient`), not inside Claude Code or VS Code, whose Skills-over-MCP support is in beta. agentgateway with Skills support is in `main` but not in a release yet; the pilot waits for it.
-- **Scanners are a baseline.** They do not replace gitleaks, a dedicated skill scanner or human review; the CI examples run gitleaks next to them.
+- **Scanners are a baseline.** They do not replace gitleaks, a dedicated skill scanner or human review; the CI examples run gitleaks next to them, and the external scanners above run report-only, they do not block yet.
 - **Vendor clients do not check signatures.** The trust boundary is the marketplace repository: protect it so only the CI bot writes.
 - **Groups:** a skill shared by two groups appears in both group marketplaces; people in both groups see it twice.
 - **Not in the prototype:** device sync, portal, OCI artefacts, skill suites, ToolHive export, Windows-specific testing.
