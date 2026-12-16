@@ -21,6 +21,35 @@ jobs:
           printf '#!/bin/sh\nexec bun "%s/mess-skills/bin/mess-skills.ts" "$@"\n' "$RUNNER_TEMP" > /usr/local/bin/mess-skills
           chmod +x /usr/local/bin/mess-skills
       - run: mess-skills validate
+      # Report-only external skill scanners (first step of SR-FR-SCAN-001). The
+      # container image has no Python 3.12+, so install uv (from GitHub releases) and let
+      # it provide Python 3.13 plus the pinned scanners: skillspector==2.14.0 run with
+      # --no-llm and cisco-ai-skill-scanner==2.3.3 without LLM options, by
+      # scripts/scan-skills.sh from the skills-registry clone. No secrets are used.
+      # Findings never fail the job; a scanner run error does.
+      # Forgejo difference from the GitHub example: all skills under skills/ are
+      # scanned on every run; the PR-diff scope uses the github.event payload.
+      - name: Install skill scanners (pinned versions, no LLM)
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends curl ca-certificates
+          curl -LsSf https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-unknown-linux-gnu.tar.gz -o /tmp/uv.tar.gz
+          tar -xzf /tmp/uv.tar.gz -C /tmp
+          UV=/tmp/uv-x86_64-unknown-linux-gnu/uv
+          "$UV" python install 3.13
+          "$UV" venv "$RUNNER_TEMP/venv" --python 3.13
+          "$UV" pip install --python "$RUNNER_TEMP/venv/bin/python" skillspector==2.14.0 cisco-ai-skill-scanner==2.3.3
+      - name: Scan skills (report-only)
+        run: PATH="$RUNNER_TEMP/venv/bin:$PATH" "$RUNNER_TEMP/mess-skills/scripts/scan-skills.sh" /tmp/skill-scanner-reports skills
+      # The actions/upload-artifact mirror on code.forgejo.org does not work; Forgejo
+      # ships a patched fork at code.forgejo.org/forgejo/upload-artifact (tag v4).
+      - name: Upload scanner reports
+        if: always()
+        uses: https://code.forgejo.org/forgejo/upload-artifact/src/tag/v4
+        with:
+          name: skill-scanner-reports
+          path: /tmp/skill-scanner-reports
       - if: startsWith(forgejo.ref, 'refs/tags/skills-')
         run: |
           umask 077

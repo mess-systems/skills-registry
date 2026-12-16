@@ -1,0 +1,15 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "skill-scanner",
+          "version": "2.3.3",
+          "rules": []
+        }
+      },
+      "results": []
+    }
+  ]
+}
