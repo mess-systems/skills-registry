@@ -66,10 +66,17 @@ mess-skills gen --trust trust.json --git-base https://git.example.com/skills
 mess-skills catalog --trust trust.json
 mess-skills revoke platform/changelog-summary --reason "..."       # whole skill, through the policy
 mess-skills revoke platform/review-requirements --version 1.3.0 --reason "..."   # one version
+mess-skills export platform/review-requirements@1.2.0 --out release.tar.gz         # move a release to another registry
+mess-skills import release.tar.gz                  # checks both digests, then rewrites index.json
 mess-skills serve --trust trust.json --issuer https://idp.example.com/realms/main \
   --jwks-url https://idp.example.com/realms/main/protocol/openid-connect/certs --audience skills-registry \
   --groups-claim groups --audit audit.jsonl
 ```
+
+Release governance:
+
+- To roll `latest` back, set `pin: "<version>"` and a `reason` on the skill in `skills-policy.yaml`; the next build points `latest` to that version and logs a `pin` event. Remove the pin to return to the newest version.
+- The release author (`MESS_SKILLS_AUTHOR`, set by CI from the pull request author, or the local user) cannot be the only name in `approvedBy`; the build refuses such a release.
 
 Until the CLI is published, run it from the repository root as `bun bin/mess-skills.ts <command>`. Example CI workflows are in [`examples/skills-repo/.github/workflows`](../examples/skills-repo/.github/workflows/skills-release.yml) (keyless) and [`examples/skills-repo/.forgejo/workflows`](../examples/skills-repo/.forgejo/workflows/skills-release.yml) (own key).
 

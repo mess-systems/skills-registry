@@ -5,11 +5,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { discoverSkills } from "./skill.ts";
 import { validateSkill, type ValidationResult } from "./validate.ts";
 import { loadPolicy, updateSkillPolicy } from "./policy.ts";
-import { applyPolicyStatus, buildRelease, listReleases, logEvent, releaseDir, writeIndex, actor, type SkillRelease } from "./registry.ts";
+import { applyPolicyStatus, buildRelease, exportRelease, importRelease, listReleases, logEvent, releaseDir, writeIndex, actor, type SkillRelease } from "./registry.ts";
 import { generateKeys, loadTrust, signRegistry, verifyRelease } from "./sign.ts";
 import { generateMarketplaces } from "./gen.ts";
 import { buildCatalog } from "./catalog.ts";
-import { nowIso, readJson, writeJson, UserError } from "./util.ts";
+import { nowIso, readJson, writeJson, writeText, UserError } from "./util.ts";
 
 const HELP = `mess-skills: skills-registry by mess.systems (prototype)
 
@@ -23,6 +23,8 @@ CI commands
   gen        Generate one marketplace per group for Claude Code and VS Code / GitHub Copilot
   catalog    Build the static catalogue (For leaders / For engineers), one per audience
   revoke     Withdraw a skill (policy) or one version (release); takes effect on the next run
+  export     Write one release to an archive: export <namespace/skill>@<version> --out <file>
+  import     Add an exported release after checking its digests, then rewrite index.json: import <file>
 
 Other
   keygen     Create a signing key pair (--type ecdsa-p256|ed25519, default ecdsa-p256)
@@ -134,6 +136,22 @@ export async function main(argv: string[]): Promise<number> {
     case "catalog": {
       const res = await buildCatalog({ registry, out: resolve(a.out ?? join(repo, "generated", "catalog")), trust });
       out(res, res.written.map((w) => `wrote ${w}`).join("\n"));
+      return 0;
+    }
+    case "export": {
+      const [id, version] = (positionals[1] ?? "").split("@");
+      if (!id || !version || !a.out) throw new UserError("usage: mess-skills export <namespace/skill>@<version> --out <file>");
+      const data = exportRelease(registry, id, version);
+      writeText(resolve(a.out), data);
+      out({ id, version, out: resolve(a.out), bytes: data.length }, `exported ${id}@${version} -> ${resolve(a.out)}`);
+      return 0;
+    }
+    case "import": {
+      const file = positionals[1];
+      if (!file) throw new UserError("usage: mess-skills import <file>");
+      const r = importRelease(registry, new Uint8Array(readFileSync(resolve(file))));
+      const index = writeIndex(registry, loadPolicy(policyPath));
+      out(r, `${r.result} ${r.id}@${r.version} ${r.digest}; index: ${index.skills.length} skills`);
       return 0;
     }
     case "revoke": {
