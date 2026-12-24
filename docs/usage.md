@@ -28,7 +28,7 @@ People get approved skills inside the assistant they already use. You get a plai
 - **One check, one signature.** `mess-skills validate` checks the Agent Skills spec (name rules, sizes, frontmatter), cross-checks the policy, scans for secrets and classifies risk (`instruction-only`, `shell-execution`, `network-access`, `credential-access`). `build` writes a deterministic `tar.gz` per skill, SHA-256 per file and per archive, and a `SkillRelease` manifest; it refuses to republish a version with a different digest. `sign` signs the release spec with your own key (ECDSA P-256, cosign-compatible, or Ed25519) or keyless with Sigstore.
 - **Marketplaces, generated.** `mess-skills gen` writes one marketplace per visibility group with `.claude-plugin/marketplace.json` (Claude Code) and `.github/plugin/marketplace.json` plus an Agent Plugins 1.0 `plugin.json` (VS Code and GitHub Copilot). The namespace lives in the plugin name (`finance-token-spend-report`), never in the skill `name`, because VS Code silently skips namespaced skill names. Files come from the verified archive, not the working tree.
 - **A static catalogue.** `mess-skills catalog` builds a self-contained HTML page per audience plus an "all" page, each with "For leaders" and "For engineers" tabs and filters by audience, risk and status.
-- **Skills over MCP (pilot).** `mess-skills serve` is a read-only MCP server for the [Skills Extension](https://modelcontextprotocol.io/extensions/skills/overview) (SEP-2640): `skills/list`, `skills/get`, `resources/read` with `skill://` URIs and SHA-256 digests. It verifies a JWT against a JWKS, maps the groups claim to policy groups and checks access on **every** request, not only the list. Revoked skills are hidden and denied. Every request goes to a JSONL audit log. Meant to sit behind agentgateway once a release supports Skills.
+- **Skills over MCP.** `mess-skills serve` is a read-only MCP server for the [Skills Extension](https://modelcontextprotocol.io/extensions/skills/overview) (SEP-2640): `skills/list`, `skills/get`, `resources/read` with `skill://` URIs, release `_meta`, and SHA-256 digests. It declares empty `tools` and `prompts` capabilities (`listChanged: false`) so `tools/list` and `prompts/list` return empty lists instead of `-32601`, enabling multiplexing alongside tool MCP servers behind [agentgateway](https://agentgateway.dev/) `v1.8.1+` even with default `failureMode: failClosed`. It verifies JWTs against a JWKS, checks group access on **every** request, verifies Sigstore / ECDSA P-256 / Ed25519 signatures (not Minisign), reloads revocations and `yanked` versions without restart, and logs every decision to `audit.jsonl`. See [`examples/agentgateway/`](../examples/agentgateway/) for a ready-to-run standalone config, Dockerfile, and Compose setup.
 - **No external telemetry, no default credentials.** The server will not start without a JWKS; the dev issuer is for local demos only.
 
 ## Quick start
@@ -68,6 +68,10 @@ mess-skills revoke platform/changelog-summary --reason "..."       # whole skill
 mess-skills revoke platform/review-requirements --version 1.3.0 --reason "..."   # one version
 mess-skills export platform/review-requirements@1.2.0 --out release.tar.gz         # move a release to another registry
 mess-skills import release.tar.gz                  # checks both digests, then rewrites index.json
+mess-skills yank platform/review-requirements@1.2.0 --reason "..."  # yank one version (kept for audit)
+mess-skills report --repo . --registry registry    # pull request report: changes, required approvers, findings
+mess-skills tag-check platform/review-requirements/v1.2.0  # validate <namespace>/<skill>/v<semver>
+mess-skills log-rebuild --repo . --registry registry --write  # rebuild governance.jsonl from git history
 mess-skills serve --trust trust.json --issuer https://idp.example.com/realms/main \
   --jwks-url https://idp.example.com/realms/main/protocol/openid-connect/certs --audience skills-registry \
   --groups-claim groups --audit audit.jsonl
@@ -77,6 +81,9 @@ Release governance:
 
 - To roll `latest` back, set `pin: "<version>"` and a `reason` on the skill in `skills-policy.yaml`; the next build points `latest` to that version and logs a `pin` event. Remove the pin to return to the newest version.
 - The release author (`MESS_SKILLS_AUTHOR`, set by CI from the pull request author, or the local user) cannot be the only name in `approvedBy`; the build refuses such a release.
+- Every active or deprecated release requires at least one entry in `approvedBy` (`SR-FR-LC-001`).
+- Owner transfer requires an explicit `ownerTransfer` block (`from`, `to`, `reason`, and at least two distinct `approvedBy` entries) in `skills-policy.yaml` (`SR-FR-REL-009`).
+- Skill release tags follow `<namespace>/<skill>/v<semver>` and are checked with `mess-skills tag-check` and during `build` when `GITHUB_REF` is a skill tag (`SR-FR-REL-001`).
 
 Until the CLI is published, run it from the repository root as `bun bin/mess-skills.ts <command>`. Example CI workflows are in [`examples/skills-repo/.github/workflows`](../examples/skills-repo/.github/workflows/skills-release.yml) (keyless) and [`examples/skills-repo/.forgejo/workflows`](../examples/skills-repo/.forgejo/workflows/skills-release.yml) (own key).
 
@@ -162,7 +169,7 @@ Bun 1.4.4, MCP TypeScript SDK 2.4.0 (`@modelcontextprotocol/server` and `client`
 - **Prototype.** Not published to npm; not hardened; formats will change.
 - **Keyless signing is implemented but not exercised here:** it needs a CI OIDC token (GitHub Actions with `id-token: write`, or `SIGSTORE_ID_TOKEN`). Its test is skipped without one. Verification with sigstore-js under Bun was checked against a public Sigstore bundle. Whether Forgejo Actions tokens are accepted by the public Fulcio is still open; Forgejo uses own-key mode for now. Bun before 1.4.1 or `@sigstore/core` before 4.0.2 fail Sigstore verification silently, so both are pinned.
 - **VS Code itself was not run** (no desktop here); its Copilot CLI sibling installs the generated marketplace, and VS Code reads the same Agent Plugins and Claude formats according to its documentation.
-- **MCP clients:** the server was tested with the MCP TypeScript SDK client (`SkillsClient`), not inside Claude Code or VS Code, whose Skills-over-MCP support is in beta. agentgateway with Skills support is in `main` but not in a release yet; the pilot waits for it.
+- **MCP clients and agentgateway:** `mess-skills serve` is verified live behind `agentgateway v1.8.1` (solo and multiplexed with default `failureMode: failClosed`, strict JWT validation with `backendAuth.passthrough`, CEL `mcpAuthorization` rules using `mcp.resource.target` and `mcp.resource.name`, preserved `_meta`, `audit.jsonl`, and live revocation without restart). Note: `agentgateway` does not verify cryptographic skill signatures; `skills-registry` handles Sigstore keyless / ECDSA P-256 / Ed25519 signature verification itself. Claude Code and VS Code native Skills-over-MCP client support remains in beta.
 - **Scanners are a baseline.** They do not replace gitleaks, a dedicated skill scanner or human review; the CI examples run gitleaks next to them, and the external scanners above run report-only, they do not block yet.
 - **Vendor clients do not check signatures.** The trust boundary is the marketplace repository: protect it so only the CI bot writes.
 - **Groups:** a skill shared by two groups appears in both group marketplaces; people in both groups see it twice.

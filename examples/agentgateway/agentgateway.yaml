@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# Standalone agentgateway v1.8.1+ configuration for mess-skills serve (MCP Skills Extension, SEP-2640).
+# Validated live against agentgateway v1.8.1.
+#
+# Notes:
+# - backendAuth.passthrough forwards the caller's Bearer JWT to mess-skills serve, which verifies
+#   the token again against JWKS (defence in depth).
+# - In mcpAuthorization CEL rules, mcp.resource.name is the UPSTREAM URI
+#   (e.g. "skill://platform/review-requirements/SKILL.md"), and the target name is in mcp.resource.target.
+# - mess-skills serve declares empty tools and prompts capabilities, so tools/list and prompts/list
+#   return empty lists instead of -32601. Default failureMode (failClosed) works out of the box when
+#   multiplexed alongside tool MCP servers. Only set failureMode: failOpen if mixing older skill servers
+#   that still return -32601 on tools/list.
+# - Replace all <placeholder> values before deployment.
+
+frontendPolicies:
+  tracing:
+    # Point to your OTel Collector (forwarding traces to Langfuse or Jaeger).
+    host: otel-collector:4317
+    randomSampling: true
+
+binds:
+- port: 3000
+  listeners:
+  - routes:
+    - name: skills-and-tools
+      matches:
+      - path:
+          exact: /mcp
+      - path:
+          exact: /.well-known/oauth-protected-resource/mcp
+      backends:
+      - mcp:
+          targets:
+          - name: skills
+            mcp:
+              host: http://mess-skills:8787/mcp
+          # Optional: multiplex ordinary tool MCP servers on the same endpoint.
+          # - name: tracker
+          #   mcp:
+          #     host: https://<tracker-mcp-host>/mcp
+      policies:
+        backendAuth:
+          passthrough: {}
+        mcpAuthentication:
+          mode: strict
+          issuer: https://<sso-host>/realms/<realm>
+          audiences:
+          - <gateway-client-id>
+          provider:
+            keycloak: {}
+          resourceMetadata:
+            resource: https://<gateway-host>/mcp
+            scopesSupported:
+            - openid
+            bearerMethodsSupported:
+            - header
+        mcpAuthorization:
+          rules:
+          # Shared skills visible to every authenticated caller.
+          - 'mcp.resource.target == "skills" && mcp.resource.name.startsWith("skill://platform/review-requirements/")'
+          # Department skills restricted by JWT groups claim.
+          - 'mcp.resource.target == "skills" && mcp.resource.name.startsWith("skill://platform/changelog-summary/") && "app-skills-engineering" in jwt.groups'
+          - 'mcp.resource.target == "skills" && mcp.resource.name.startsWith("skill://finance/") && "app-skills-finance" in jwt.groups'
+          # Example rule when multiplexing a tool MCP server:
+          # - 'mcp.tool.target == "tracker" && mcp.tool.name.startsWith("get_")'

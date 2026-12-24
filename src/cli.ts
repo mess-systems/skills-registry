@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { discoverSkills } from "./skill.ts";
 import { validateSkill, type ValidationResult } from "./validate.ts";
 import { loadPolicy, updateSkillPolicy } from "./policy.ts";
-import { applyPolicyStatus, buildRelease, exportRelease, importRelease, listReleases, logEvent, releaseDir, writeIndex, actor, type SkillRelease } from "./registry.ts";
+import { applyPolicyStatus, buildPullRequestReport, buildRelease, exportRelease, importRelease, listReleases, logEvent, parseSkillTag, rebuildDecisionLog, releaseDir, writeIndex, yankRelease, actor, type SkillRelease } from "./registry.ts";
 import { generateKeys, loadTrust, signRegistry, verifyRelease } from "./sign.ts";
 import { generateMarketplaces } from "./gen.ts";
 import { buildCatalog } from "./catalog.ts";
@@ -23,6 +23,10 @@ CI commands
   gen        Generate one marketplace per group for Claude Code and VS Code / GitHub Copilot
   catalog    Build the static catalogue (For leaders / For engineers), one per audience
   revoke     Withdraw a skill (policy) or one version (release); takes effect on the next run
+  yank       Mark one released version as yanked (kept for audit, excluded from delivery)
+  report     Print a pull request report: changed skills, required approvers and scanner findings
+  tag-check  Validate a skill release tag (<namespace>/<skill>/v<semver>)
+  log-rebuild Rebuild governance.jsonl from git history of registry releases
   export     Write one release to an archive: export <namespace/skill>@<version> --out <file>
   import     Add an exported release after checking its digests, then rewrite index.json: import <file>
 
@@ -50,6 +54,7 @@ const OPTIONS = {
   port: { type: "string" }, host: { type: "string" }, "jwks-url": { type: "string" }, "jwks-file": { type: "string" },
   issuer: { type: "string" }, audience: { type: "string" }, "groups-claim": { type: "string" }, audit: { type: "string" },
   "issuer-dir": { type: "string" }, sub: { type: "string" }, groups: { type: "string" }, url: { type: "string" }, token: { type: "string" },
+  "scan-report": { type: "string" }, write: { type: "boolean" }, id: { type: "string" },
   read: { type: "string", multiple: true }, get: { type: "string", multiple: true }, help: { type: "boolean", short: "h" },
 } as const;
 
@@ -152,6 +157,49 @@ export async function main(argv: string[]): Promise<number> {
       const r = importRelease(registry, new Uint8Array(readFileSync(resolve(file))));
       const index = writeIndex(registry, loadPolicy(policyPath));
       out(r, `${r.result} ${r.id}@${r.version} ${r.digest}; index: ${index.skills.length} skills`);
+      return 0;
+    }
+    case "yank": {
+      const [id, version] = (positionals[1] ?? "").split("@");
+      if (!id || !version || !a.reason) throw new UserError("usage: mess-skills yank <namespace/skill>@<version> --reason <text>");
+      yankRelease(registry, id, version, a.reason);
+      const index = writeIndex(registry, loadPolicy(policyPath));
+      out({ id, version, yanked: true }, `yanked ${id}@${version}; index rewritten (${index.skills.length} skills).`);
+      return 0;
+    }
+    case "report": {
+      const policy = loadPolicy(policyPath);
+      const skills = discoverSkills(repo);
+      const results = skills.map((s) => validateSkill(s, policy));
+      const scanReport = a["scan-report"] && existsSync(resolve(a["scan-report"])) ? readJson<unknown>(resolve(a["scan-report"])) : undefined;
+      const report = buildPullRequestReport(skills, results, policy, registry, scanReport);
+      const lines = report.entries.map((e) => [
+        `[${e.change}] ${e.id}${e.version ? "@" + e.version : ""} risk=${e.risk}`,
+        `  required approvers: ${e.requiredApprovers.join(", ") || "(none)"}`,
+        `  recorded approvals: ${e.approvedBy.join(", ") || "(missing)"}`,
+        ...e.errors.map((err) => `  error: ${err}`),
+        ...e.findings.map((w) => `  finding: ${w}`),
+      ].join("\n"));
+      if (scanReport !== undefined) lines.push(`external scanner report: ${resolve(a["scan-report"]!)}`);
+      out(report, lines.join("\n"));
+      return 0;
+    }
+    case "tag-check": {
+      const tag = positionals[1];
+      if (!tag) throw new UserError("usage: mess-skills tag-check <tag> [--id <namespace/skill>] [--version <semver>]");
+      const parsed = parseSkillTag(tag);
+      if (!parsed) throw new UserError(`tag "${tag}" does not match <namespace>/<skill>/v<semver> (SR-FR-REL-001)`);
+      if (a.id && parsed.id !== a.id) throw new UserError(`tag "${tag}" has skill "${parsed.id}", expected "${a.id}"`);
+      if (a.version && parsed.version !== a.version) throw new UserError(`tag "${tag}" has version "${parsed.version}", expected "${a.version}"`);
+      out(parsed, `OK ${parsed.id}@${parsed.version}`);
+      return 0;
+    }
+    case "log-rebuild": {
+      const regRel = registry.startsWith(repo + "/") ? registry.slice(repo.length + 1) : "registry";
+      const events = rebuildDecisionLog(repo, regRel);
+      const target = a.out ? resolve(a.out) : join(registry, "governance.jsonl");
+      if (a.write || a.out) writeText(target, events.map((e) => JSON.stringify(e)).join("\n") + (events.length ? "\n" : ""));
+      out(events, `rebuilt ${events.length} event(s) from git history${a.write || a.out ? " -> " + target : ""}`);
       return 0;
     }
     case "revoke": {

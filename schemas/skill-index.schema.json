@@ -119,7 +119,8 @@
               "active",
               "deprecated",
               "archived",
-              "revoked"
+              "revoked",
+              "yanked"
             ],
             "type": "string"
           },
@@ -145,7 +146,8 @@
                     "active",
                     "deprecated",
                     "archived",
-                    "revoked"
+                    "revoked",
+                    "yanked"
                   ],
                   "type": "string"
                 },

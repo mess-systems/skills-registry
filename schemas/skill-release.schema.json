@@ -251,7 +251,8 @@
             "active",
             "deprecated",
             "archived",
-            "revoked"
+            "revoked",
+            "yanked"
           ],
           "type": "string"
         },

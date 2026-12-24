@@ -6,6 +6,7 @@
     "enabled": true,
     "hosts": [
       "agent-plugins.org",
+      "agentgateway.dev",
       "api.adoptium.net",
       "backstage.io",
       "central.sonatype.com",

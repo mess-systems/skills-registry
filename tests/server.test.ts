@@ -183,3 +183,44 @@ describe("signature gate", () => {
     x.cleanup();
   });
 });
+
+describe("agentgateway v1.8+ multiplexed compatibility", () => {
+  test("tools/list, prompts/list and resources/list return empty lists instead of -32601", async () => {
+    const rpc = async (method: string, params: unknown = {}) => {
+      const res = await fetch(srv.url, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          authorization: `Bearer ${tokens.alice}`,
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      });
+      const text = await res.text();
+      const line = text.split("\n").find((l) => l.startsWith("data: "));
+      return { status: res.status, body: JSON.parse(line ? line.slice(6) : text) };
+    };
+
+    const init = await rpc("initialize", {
+      protocolVersion: "2025-06-18",
+      capabilities: { extensions: { "io.modelcontextprotocol/skills": {} } },
+      clientInfo: { name: "test", version: "1" },
+    });
+    expect(init.status).toBe(200);
+    expect(init.body.result.capabilities.tools).toEqual({ listChanged: false });
+    expect(init.body.result.capabilities.prompts).toEqual({ listChanged: false });
+    expect(init.body.result.capabilities.extensions?.["io.modelcontextprotocol/skills"]).toBeDefined();
+
+    const tools = await rpc("tools/list");
+    expect(tools.status).toBe(200);
+    expect(tools.body.result).toEqual({ tools: [] });
+
+    const prompts = await rpc("prompts/list");
+    expect(prompts.status).toBe(200);
+    expect(prompts.body.result).toEqual({ prompts: [] });
+
+    const resources = await rpc("resources/list");
+    expect(resources.status).toBe(200);
+    expect(resources.body.result).toEqual({ resources: [] });
+  });
+});

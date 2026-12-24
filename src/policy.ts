@@ -5,8 +5,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { parseDocument, stringify } from "yaml";
 import { UserError } from "./util.ts";
 
-export type LifecycleStatus = "active" | "deprecated" | "archived" | "revoked";
-export const STATUSES: LifecycleStatus[] = ["active", "deprecated", "archived", "revoked"];
+export type LifecycleStatus = "active" | "deprecated" | "archived" | "revoked" | "yanked";
+export const STATUSES: LifecycleStatus[] = ["active", "deprecated", "archived", "revoked", "yanked"];
 /** Special audience: every authenticated principal. */
 export const EVERYONE = "everyone";
 
@@ -32,6 +32,8 @@ export interface SkillPolicy {
   replacedBy?: string;
   /** Admin rollback: serve this earlier stable version as latest (needs a reason). */
   pin?: string;
+  /** Explicit owner transfer (SR-FR-REL-009): requires two distinct approvals and a reason. */
+  ownerTransfer?: { from: string; to: string; approvedBy: string[]; reason: string };
 }
 export interface Policy {
   apiVersion: string;
@@ -82,7 +84,12 @@ export function checkPolicy(raw: unknown): string[] {
     if (s?.channel && !["stable", "beta"].includes(s.channel)) e.push(`skill "${id}" has invalid channel`);
     if (s?.pin !== undefined && (typeof s.pin !== "string" || !/^\d+\.\d+\.\d+$/.test(s.pin))) e.push(`skill "${id}" pin must be a stable semver version`);
     if (s?.pin && !s.reason) e.push(`skill "${id}" pins latest to ${s.pin} and needs a reason`);
-    if ((s?.status === "revoked" || s?.status === "archived") && !s.reason) e.push(`skill "${id}" is ${s.status} and needs a reason`);
+    if ((s?.status === "revoked" || s?.status === "archived" || s?.status === "yanked") && !s.reason) e.push(`skill "${id}" is ${s.status} and needs a reason`);
+    if (s?.ownerTransfer) {
+      const t = s.ownerTransfer;
+      if (!t.from || !t.to || !t.reason) e.push(`skill "${id}" ownerTransfer needs from, to and reason`);
+      if (!Array.isArray(t.approvedBy) || new Set(t.approvedBy).size < 2) e.push(`skill "${id}" ownerTransfer needs at least two distinct approvers`);
+    }
   }
   return e;
 }

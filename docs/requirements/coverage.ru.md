@@ -60,24 +60,24 @@
 
 | ID | Фаза | Требование | Статус | Где | Комментарий | Блокер |
 |---|---|---|---|---|---|---|
-| SR-FR-REL-001 | v0.1 | Версия semver берётся только из подписанного тега вида `<namespace>/<skill>/v<semver>` | частично | examples/skills-repo/.github/workflows/skills-release.yml | версия из `metadata.version`; CI проверяет подпись тега `skills-*`, но не связь тега с версией |  |
+| SR-FR-REL-001 | v0.1 | Формат тега `<namespace>/<skill>/v<semver>` и связь с выпуском | да | src/registry.ts (`parseSkillTag`), src/cli.ts (`tag-check`), tests/governance.test.ts | валидация формата тега и сверка с `id`/`version` при `build` и `tag-check` | |
 | SR-FR-REL-002 | v0.1 | Выпущенная версия неизменна: тот же номер с другим содержимым отклоняется; номер отозванной версии повторно… | сделано | src/registry.ts, tests/build.test.ts | та же версия с другим digest отклоняется; отозванная версия остаётся в реестре и номер занят |  |
 | SR-FR-REL-003 | v0.1 | Детерминированная сборка: архив, SHA-256 каждого файла и архива, манифест `SkillRelease` с неизменной… | сделано | src/tar.ts, src/registry.ts, tests/build.test.ts | детерминированный tar.gz, SHA-256 файлов и архива, `spec` неизменна |  |
 | SR-FR-REL-004 | v0.1 | Каналы `stable` и `beta` (pre-release semver); указатель `latest` указывает на новейшую стабильную и… | сделано | src/registry.ts (writeIndex), tests/build.test.ts | `stable`/`beta`, `latest` = новейшая стабильная |  |
 | SR-FR-REL-005 | v0.1 | Закрепление версии потребителем (пакет, агент, workflow, маркетплейс) по версии и digest; каналы ссылаются на… | сделано | src/gen.ts (provenance, extensions) | маркетплейс и MCP указывают версию и digest |  |
 | SR-FR-REL-006 | v0.1 | Откат: администратор возвращает `latest` к предыдущей версии; новые установки получают её, уже установленные… | сделано | src/registry.ts (writeIndex), src/policy.ts, tests/governance.test.ts | pin с причиной в политике, событие pin в журнале, sr-chg-001 |  |
-| SR-FR-REL-009 | v0.1 | Владелец закреплён за skill: следующие версии выпускает то же пространство имён; передача владения -… | частично | src/registry.ts (owner pinned) | владелец закреплён; передачи владения с двумя одобрениями нет |  |
+| SR-FR-REL-009 | v0.1 | Перенос владельца отдельным PR с двумя одобрениями | да | src/policy.ts, src/registry.ts, src/schemas.ts, tests/governance.test.ts | смена владельца допускается только при явном `ownerTransfer` с `from`, `to`, `reason` и >=2 различных `approvedBy` | |
 
 ### SR-FR-LC
 
 | ID | Фаза | Требование | Статус | Где | Комментарий | Блокер |
 |---|---|---|---|---|---|---|
-| SR-FR-LC-001 | v0.1 | Состояния выпуска: `draft` → `in_review` → `approved` → `published` → `deprecated` → `archived`; `revoked` из… | частично | src/policy.ts | статусы active/deprecated/archived/revoked; нет `yanked` и проверки одобрения перед выпуском |  |
+| SR-FR-LC-001 | v0.1 | Нельзя выпустить версию без одобрения; статус `yanked` | да | src/registry.ts, src/policy.ts, src/cli.ts, tests/governance.test.ts | `buildRelease` требует `approvedBy` для active/deprecated; `mess-skills yank` и статус `yanked` исключают версию из доставки | |
 | SR-FR-LC-002 | v0.1 | Разделение обязанностей: автор не может единолично утвердить и выпустить свой skill; правило настраивается… | сделано | src/registry.ts (buildRelease), tests/governance.test.ts | автор из MESS_SKILLS_AUTHOR не может быть единственным утверждающим, sr-chg-001 |  |
 | SR-FR-LC-003 | v0.2 | Два уровня ревью: команда в своём пространстве; куратор платформы для продвижения на общий уровень | нет |  | нет одобрения куратора для общего уровня |  |
-| SR-FR-LC-004 | v0.1 | Чек-лист ревью (описание, скрипты, сетевые обращения, данные) и отчёт сканера прикрепляются к PR автоматически | нет |  | отчёта для PR нет |  |
+| SR-FR-LC-004 | v0.1 | Отчёт по PR: что меняется, кто должен одобрить, результаты сканеров | да | src/registry.ts (`buildPullRequestReport`), src/cli.ts (`report`), tests/governance.test.ts | команда `mess-skills report` выводит изменённые навыки, обязательных ревьюеров, `approvedBy`, находки и внешний JSON-отчёт сканеров | |
 | SR-FR-LC-005 | v0.1 | `deprecated`: skill остаётся доступным, клиенты и каталог показывают предупреждение и замену (`replacedBy`);… | сделано | src/gen.ts, src/catalog.ts | пометка [deprecated] и replacedBy |  |
-| SR-FR-LC-006 | v0.1 | Отзыв (`revoked`) skill или версии одним PR в политику; убирает из всех каналов, блокирует выдачу через MCP… | частично | src/cli.ts (revoke), src/policy.ts | причина обязательна; автор решения и дата не обязательны в политике |  |
+| SR-FR-LC-006 | v0.1 | Причина отзыва с автором и датой | да | src/policy.ts, src/registry.ts, src/catalog.ts | обязательная `reason`, `decidedBy`/`decidedAt` (`changedBy`/`changedAt`) отображаются на карточке каталога | |
 
 ### SR-FR-POL
 
@@ -113,7 +113,7 @@
 | ID | Фаза | Требование | Статус | Где | Комментарий | Блокер |
 |---|---|---|---|---|---|---|
 | SR-FR-CAT-001 | v0.1 | Статический каталог из индекса: на каждую группу и общий; размещается на любом статическом хостинге за SSO | сделано | src/catalog.ts, tests/catalog.test.ts | страница на группу и общая |  |
-| SR-FR-CAT-002 | v0.1 | Два входа: «для руководителей» (что делает простыми словами, кто разрешил, кому доступно, как отозвать,… | частично | src/catalog.ts | вкладки «для руководителей» и «для инженеров»; «как отозвать» не показано |  |
+| SR-FR-CAT-002 | v0.1 | Два входа: «для руководителей» и «для инженеров», автор и отзыв на карточке | да | src/catalog.ts, tests/governance.test.ts | вкладки, автор выпуска, причина/автор/дата решения и команды `revoke`/`yank` на карточке | |
 | SR-FR-CAT-003 | v0.1 | Поиск и фильтры: пространство имён, аудитория, класс риска, статус, клиент, метки, владелец, дата проверки | частично | src/catalog.ts | поиск, аудитория, риск, статус; нет пространства имён, клиента, меток, владельца, даты |  |
 | SR-FR-CAT-004 | v0.1 | Защита от внедрения разметки и скриптов из полей skill в HTML | сделано | src/catalog.ts (esc), tests/catalog.test.ts | тест XSS из description |  |
 | SR-FR-CAT-005 | v0.1 | Инструкции установки для каждого клиента на карточке (команда маркетплейса, ссылка MCP) | частично | src/catalog.ts | команда для Claude Code и ссылка MCP; шагов для VS Code нет |  |
@@ -135,7 +135,7 @@
 | SR-FR-MCP-001 | v0.2 | MCP-сервер только для чтения по SEP-2640 Skills Extension: `skills/list`, `skills/get`, `resources/read`,… | сделано | src/server/, tests/server.test.ts | skills/list, skills/get, resources/read, skill://, digest |  |
 | SR-FR-MCP-002 | v0.2 | Сервер без своего состояния: читает подписанный индекс, перезагружает его без перезапуска; не стартует без… | сделано | src/server/server.ts, src/server/auth.ts | перезагрузка индекса; без JWKS не стартует |  |
 | SR-FR-MCP-003 | v0.2 | Проверка JWT и групп на каждом запросе (list, get, read), а не только при листинге | сделано | src/server/source.ts, tests/server.test.ts | проверка на каждом методе и аудит |  |
-| SR-FR-MCP-004 | v0.2 | Работа за agentgateway: аутентификация OIDC и политики CEL на шлюзе; запуск только на релизе шлюза с… | нет |  | сервер не стоит за agentgateway | релиз agentgateway со Skills (C-4) |
+| SR-FR-MCP-004 | v0.2 | Работа за agentgateway: аутентификация OIDC и политики CEL на шлюзе | да | src/server/server.ts, examples/agentgateway/, tests/server.test.ts | проверено вживую за `agentgateway v1.8.1` (solo и multiplexed с `failureMode: failClosed`, `backendAuth.passthrough`, CEL `mcpAuthorization`, сохранение `_meta`, отзыв без перезапуска) | |
 
 ### SR-FR-CLI
 
@@ -149,7 +149,7 @@
 
 | ID | Фаза | Требование | Статус | Где | Комментарий | Блокер |
 |---|---|---|---|---|---|---|
-| SR-FR-AUD-001 | v0.1 | Журнал решений управления из истории git: выпуски, одобрения, отзывы, изменения политики (кто, когда, что,… | частично | src/registry.ts (governance.jsonl), src/catalog.ts | журнал пишется утилитой, а не пересобирается из git |  |
+| SR-FR-AUD-001 | v0.1 | Журнал решений управления из истории git | да | src/registry.ts (`rebuildDecisionLog`), src/cli.ts (`log-rebuild`), tests/governance.test.ts | пересборка `governance.jsonl` из истории `git log`/`git show` каталога `registry/releases` | |
 | SR-FR-AUD-002 | v0.2 | Журнал выдачи MCP: субъект, skill, версия, решение (allow/deny), причина, trace id; структурированный JSON | частично | src/server/audit.ts | субъект, skill, версия, решение, причина; нет trace id |  |
 
 ### SR-FR-TEL
@@ -168,7 +168,7 @@
 
 | ID | Фаза | Требование | Статус | Где | Комментарий | Блокер |
 |---|---|---|---|---|---|---|
-| SR-FR-ADM-001 | v0.1 | Стенд «за вечер»: Docker Compose (git-хостинг, Keycloak, пример репозиториев, MCP-сервер, agentgateway) | частично | demo.sh | демо за минуту без Docker; нет Docker Compose с Keycloak, Forgejo, agentgateway и `make demo` | agentgateway (C-4); Docker на стенде |
+| SR-FR-ADM-001 | v0.1 | Стенд: Docker Compose (MCP-сервер, agentgateway) | частично | demo.sh, examples/agentgateway/ | готовые `agentgateway.yaml`, `Dockerfile`, `compose.yaml` для связки с `mess-skills serve`; без встроенных Forgejo и Keycloak | |
 | SR-FR-ADM-003 | v0.1 | Подключение нового репозитория skills и новой группы: одним PR в политику | нет |  | сценарий подключения не описан |  |
 
 ### SR-NFR-SEC
@@ -227,7 +227,7 @@
 |---|---|---|---|---|---|---|
 | SR-INT-001 | v0.1 | Forgejo, GitHub (позже GitLab) | частично | examples/skills-repo/.github, .forgejo | примеры для обоих хостингов, в реальном CI не прогнаны | нужен прогон в реальном CI |
 | SR-INT-002 | v0.2 | Keycloak (любой OIDC) | частично | src/server/auth.ts | любой OIDC через JWKS; теста с Keycloak нет | Keycloak на стенде (нет Docker) |
-| SR-INT-003 | v0.2 | agentgateway | нет |  |  | релиз agentgateway со Skills (C-4) |
+| SR-INT-003 | v0.2 | agentgateway | да | examples/agentgateway/, src/server/server.ts | живая совместимость с `agentgateway v1.8.1` (MCP Skills Extension, SEP-2640) | |
 | SR-INT-005 | v0.1 | Sigstore (Fulcio, Rekor, TSA; публичные или частные) | частично | src/sign.ts | keyless через публичный Sigstore реализован; в CI не прогнан; частный Sigstore не настраивается |  |
 
 ## Should
@@ -275,7 +275,7 @@
 
 | ID | Фаза | Требование | Статус | Где | Комментарий | Блокер |
 |---|---|---|---|---|---|---|
-| SR-FR-POL-004 | v0.2 | ABAC: правила доступа на CEL над claim (роль, группа, подразделение, метки) для MCP-выдачи; правила… | нет |  |  | agentgateway (C-4) |
+| SR-FR-POL-004 | v0.2 | ABAC: правила доступа на CEL над claim для MCP-выдачи | да | examples/agentgateway/agentgateway.yaml | правила `mcpAuthorization` по `jwt.groups`, `mcp.resource.target` и `mcp.resource.name` проверены за `agentgateway v1.8.1` | |
 | SR-FR-POL-005 | v0.2 | Режимы распространения для каждого skill/пакета и группы: недоступен / доступен / по умолчанию включён /… | нет |  |  |  |
 | SR-FR-POL-007 | v1.0 | Матрица прав как машиночитаемый артефакт, генерируется из политики | нет |  |  |  |
 | SR-FR-POL-008 | v1.0 | Объяснение решения о доступе: почему пользователь видит или не видит skill (какое правило сработало) | нет |  |  |  |

@@ -8,7 +8,7 @@ const digest = z.string().regex(/^sha256:[0-9a-f]{64}$/);
 const semver = z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/);
 const kebab = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const skillId = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
-const lifecycle = z.enum(["active", "deprecated", "archived", "revoked"]);
+const lifecycle = z.enum(["active", "deprecated", "archived", "revoked", "yanked"]);
 const risk = z.object({
   level: z.enum(["low", "medium", "high"]),
   classes: z.array(z.enum(["instruction-only", "shell-execution", "network-access", "credential-access"])).min(1),
@@ -31,6 +31,7 @@ export const SkillsPolicySchema = z.object({
     decidedAt: z.string().optional(),
     replacedBy: skillId.optional(),
     pin: semver.optional(),
+    ownerTransfer: z.object({ from: z.string().min(1), to: z.string().min(1), approvedBy: z.array(z.string().min(1)).min(2), reason: z.string().min(1) }).optional(),
   })),
 }).meta({ title: "skills-registry SkillsPolicy" });
 

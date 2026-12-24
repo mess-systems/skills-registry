@@ -2,6 +2,7 @@
 // Release store kept in Git: registry/releases/<namespace>/<skill>/<version>/.
 // `spec` of a release is immutable and signed; `status` (lifecycle) is the only mutable part.
 import { existsSync, readFileSync, readdirSync, appendFileSync, mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { join, dirname } from "node:path";
 import { createTarGz, readTarGz } from "./tar.ts";
 import { canonicalJson, compareSemver, isPrerelease, nowIso, readJson, sha256, writeJson, writeText, UserError } from "./util.ts";
@@ -69,7 +70,7 @@ export interface SkillIndex {
 
 export interface GovernanceEvent {
   at: string;
-  action: "release" | "release-unchanged" | "revoke" | "status" | "sign" | "export" | "import" | "pin";
+  action: "release" | "release-unchanged" | "revoke" | "yank" | "status" | "sign" | "export" | "import" | "pin";
   actor: string;
   id: string;
   version?: string;
@@ -79,6 +80,16 @@ export interface GovernanceEvent {
 }
 
 export const releaseDir = (reg: string, id: string, version: string) => join(reg, "releases", id, version);
+
+/** SR-FR-REL-001: release tags follow <namespace>/<skill>/v<semver>. */
+export const SKILL_TAG_RE = /^([a-z0-9]+(?:-[a-z0-9]+)*)\/([a-z0-9]+(?:-[a-z0-9]+)*)\/v((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$/;
+
+export function parseSkillTag(tag: string): { id: string; namespace: string; name: string; version: string } | undefined {
+  const clean = tag.replace(/^refs\/tags\//, "");
+  const m = SKILL_TAG_RE.exec(clean);
+  if (!m) return undefined;
+  return { namespace: m[1]!, name: m[2]!, id: `${m[1]}/${m[2]}`, version: m[3]! };
+}
 export const specBytes = (spec: SkillReleaseSpec) => new TextEncoder().encode(canonicalJson(spec));
 
 export function actor(): string {
@@ -151,15 +162,32 @@ export function buildRelease(skill: LoadedSkill, v: ValidationResult, opts: Buil
     logEvent(opts.registry, { action: "release-unchanged", id: skill.id, version, digest });
     return { id: skill.id, version, result: "unchanged", digest };
   }
-  // SKR-SEC-002: the owner of a skill is pinned to the owner of its first release.
+  // SR-FR-REL-001: when building from a skill release tag, verify its format and match.
+  if (opts.ref?.startsWith("refs/tags/") && opts.ref.slice("refs/tags/".length).includes("/")) {
+    const parsed = parseSkillTag(opts.ref);
+    if (!parsed) throw new UserError(`${skill.id}@${version}: tag "${opts.ref}" does not match <namespace>/<skill>/v<semver> (SR-FR-REL-001)`);
+    if (parsed.id !== skill.id || parsed.version !== version)
+      throw new UserError(`${skill.id}@${version}: tag "${opts.ref}" points to ${parsed.id}@${parsed.version} (SR-FR-REL-001)`);
+  }
+
+  // SKR-SEC-002 & SR-FR-REL-009: the owner of a skill is pinned to its previous release unless
+  // an explicit ownerTransfer with two distinct approvals and a reason is recorded in policy.
   const previous = listReleases(opts.registry).filter((r) => r.release.spec.id === skill.id);
-  const pinned = previous[0]?.release.spec.owner;
-  if (pinned && pinned !== ns.owner)
-    throw new UserError(`${skill.id}: owner changed from "${pinned}" to "${ns.owner}"; ownership transfer needs a platform-reviewed policy change (SKR-SEC-002)`);
+  const pinned = previous.at(-1)?.release.spec.owner;
+  if (pinned && pinned !== ns.owner) {
+    const t = pol.ownerTransfer;
+    const ok = t && t.from === pinned && t.to === ns.owner && t.reason.trim().length > 0 && new Set(t.approvedBy).size >= 2;
+    if (!ok)
+      throw new UserError(`${skill.id}: owner changed from "${pinned}" to "${ns.owner}"; ownership transfer needs ownerTransfer in policy with reason and two distinct approvers (SKR-SEC-002, SR-FR-REL-009)`);
+  }
+
+  // SR-FR-LC-001: no release of an active or deprecated skill without a recorded approval.
+  const approvers = pol.approvedBy ?? [];
+  if ((pol.status === "active" || pol.status === "deprecated") && !approvers.length)
+    throw new UserError(`${skill.id}@${version}: missing approval (approvedBy) in skills-policy (SR-FR-LC-001)`);
 
   // SR-FR-LC-002: the author cannot be the only approver of a release.
   const author = releaseAuthor();
-  const approvers = pol.approvedBy ?? [];
   if (approvers.length && !approvers.some((a) => a !== author))
     throw new UserError(`${skill.id}@${version}: the author "${author}" is the only approver; an independent approval is required (SR-FR-LC-002)`);
 
@@ -204,7 +232,8 @@ export function applyPolicyStatus(reg: string, policy: Policy): void {
     const cur = release.status.lifecycle;
     let next: LifecycleStatus = cur;
     if (p.status === "revoked") next = "revoked";
-    else if (cur !== "revoked") next = p.status; // a revoked version stays revoked
+    else if (p.status === "yanked" && cur !== "revoked") next = "yanked";
+    else if (cur !== "revoked" && cur !== "yanked") next = p.status; // a revoked or yanked version stays non-live
     if (next !== cur) {
       release.status = { lifecycle: next, reason: p.reason, changedAt: p.decidedAt ?? nowIso(), changedBy: p.decidedBy ?? actor() };
       writeJson(join(dir, "release.json"), release);
@@ -310,7 +339,134 @@ export function loadIndex(reg: string): SkillIndex {
 
 /** The release a client should get for a skill: latest stable, otherwise latest beta. */
 export function servedVersion(e: IndexEntry): string | undefined {
-  if (e.status === "revoked" || e.status === "archived") return undefined;
+  if (e.status === "revoked" || e.status === "archived" || e.status === "yanked") return undefined;
   return e.latest ?? e.latestBeta;
+}
+
+/** SR-FR-LC-001: mark one released version as yanked without rewriting its immutable spec. */
+export function yankRelease(reg: string, id: string, version: string, reason: string): SkillRelease {
+  const dir = releaseDir(reg, id, version);
+  const p = join(dir, "release.json");
+  if (!existsSync(p)) throw new UserError(`no release ${id}@${version}`);
+  const rel = readJson<SkillRelease>(p);
+  if (rel.status.lifecycle === "revoked") throw new UserError(`${id}@${version} is already revoked`);
+  rel.status = { lifecycle: "yanked", reason, changedAt: nowIso(), changedBy: actor() };
+  writeJson(p, rel);
+  logEvent(reg, { action: "yank", id, version, digest: rel.spec.archive.digest, reason });
+  return rel;
+}
+
+export interface PullRequestReportEntry {
+  id: string;
+  version?: string;
+  change: "new" | "updated" | "unchanged";
+  requiredApprovers: string[];
+  approvedBy: string[];
+  risk: RiskLevel;
+  findings: string[];
+  errors: string[];
+}
+export interface PullRequestReport {
+  entries: PullRequestReportEntry[];
+  externalScanners?: unknown;
+}
+
+/** SR-FR-LC-004: summarize what changes in a pull request, who must approve, and scanner findings. */
+export function buildPullRequestReport(
+  skills: LoadedSkill[],
+  validations: ValidationResult[],
+  policy: Policy,
+  registry: string,
+  scanReport?: unknown,
+): PullRequestReport {
+  const existing = new Map<string, SkillRelease[]>();
+  for (const { release } of listReleases(registry)) {
+    const arr = existing.get(release.spec.id) ?? [];
+    arr.push(release);
+    existing.set(release.spec.id, arr);
+  }
+  const entries: PullRequestReportEntry[] = skills.map((skill, i) => {
+    const v = validations[i]!;
+    const ns = policy.namespaces[skill.namespace];
+    const pol = policy.skills[skill.id];
+    const prev = (existing.get(skill.id) ?? []).sort((a, b) => compareSemver(a.spec.version, b.spec.version));
+    const version = skill.version;
+    let change: "new" | "updated" | "unchanged" = "new";
+    if (prev.length && version && prev.some((r) => r.spec.version === version)) change = "unchanged";
+    else if (prev.length) change = "updated";
+    return {
+      id: skill.id,
+      version,
+      change,
+      requiredApprovers: ns?.reviewers ?? [],
+      approvedBy: pol?.approvedBy ?? [],
+      risk: v.scan.level,
+      findings: v.warnings,
+      errors: v.errors,
+    };
+  });
+  return { entries, ...(scanReport !== undefined ? { externalScanners: scanReport } : {}) };
+}
+
+/** SR-FR-AUD-001: rebuild governance events from git history of registry releases. */
+export function rebuildDecisionLog(repo: string, registryRel = "registry"): GovernanceEvent[] {
+  let raw = "";
+  try {
+    raw = execFileSync(
+      "git",
+      ["-C", repo, "log", "--reverse", "--format=__COMMIT__%H%x09%aI%x09%an", "--name-status", "--", `${registryRel}/releases`],
+      { encoding: "utf8" },
+    );
+  } catch (e) {
+    throw new UserError(`cannot read git history in ${repo}: ${(e as Error).message}`);
+  }
+  const events: GovernanceEvent[] = [];
+  const lastStatus = new Map<string, string>();
+  let commit = "", at = "", who = "";
+  for (const line of raw.split("\n")) {
+    if (!line.trim()) continue;
+    if (line.startsWith("__COMMIT__")) {
+      const parts = line.slice("__COMMIT__".length).split("\t");
+      commit = parts[0] ?? "";
+      at = parts[1] ?? nowIso();
+      who = parts[2] ?? "unknown";
+      continue;
+    }
+    const [status, path] = line.split("\t");
+    if (!path || !path.endsWith("/release.json")) continue;
+    if (status !== "A" && status !== "M") continue;
+    try {
+      const rel = JSON.parse(execFileSync("git", ["-C", repo, "show", `${commit}:${path}`], { encoding: "utf8" })) as SkillRelease;
+      const key = `${rel.spec.id}@${rel.spec.version}`;
+      const prev = lastStatus.get(key);
+      lastStatus.set(key, rel.status.lifecycle);
+      if (!prev) {
+        events.push({
+          at: rel.metadata.createdAt || at,
+          action: "release",
+          actor: rel.spec.author ?? who,
+          id: rel.spec.id,
+          version: rel.spec.version,
+          digest: rel.spec.archive.digest,
+          details: { owner: rel.spec.owner, commit },
+        });
+      } else if (prev !== rel.status.lifecycle) {
+        const lc = rel.status.lifecycle;
+        events.push({
+          at: rel.status.changedAt ?? at,
+          action: lc === "revoked" ? "revoke" : lc === "yanked" ? "yank" : "status",
+          actor: rel.status.changedBy ?? who,
+          id: rel.spec.id,
+          version: rel.spec.version,
+          digest: rel.spec.archive.digest,
+          reason: rel.status.reason,
+          details: { from: prev, to: lc, commit },
+        });
+      }
+    } catch {
+      // Skip unreadable historical entries.
+    }
+  }
+  return events;
 }
 export { EVERYONE };

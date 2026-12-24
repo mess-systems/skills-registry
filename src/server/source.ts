@@ -51,7 +51,7 @@ export async function loadServable(registry: string, trust: TrustPolicy, opts: {
     const ver = await verifyRelease(dir, trust);
     if (!ver.ok && !opts.allowUnsigned) { rejected.set(e.id, ver.reason); continue; }
     const rel = readJson<SkillRelease>(join(dir, "release.json"));
-    if (rel.status.lifecycle === "revoked" || rel.status.lifecycle === "archived") { withdrawn.set(e.id, rel.status.lifecycle); continue; }
+    if (rel.status.lifecycle === "revoked" || rel.status.lifecycle === "archived" || rel.status.lifecycle === "yanked") { withdrawn.set(e.id, rel.status.lifecycle); continue; }
     const record: Record<string, Uint8Array> = {};
     const files = new Map<string, { data: Uint8Array; digest: string }>();
     for (const f of readTarGz(new Uint8Array(readFileSync(join(dir, rel.spec.archive.path))))) {
