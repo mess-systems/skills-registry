@@ -1,0 +1,40 @@
+# Example deployment: mess-skills serve behind agentgateway v1.8.1.
+# Before starting:
+#   1. Replace placeholders in agentgateway.yaml (issuer, audience, gateway host).
+#   2. Mount your built and signed registry directory and trust.json.
+#   3. Ensure your OIDC provider (for example Keycloak) serves JWKS and emits the groups claim.
+
+services:
+  mess-skills:
+    build:
+      context: ../..
+      dockerfile: examples/agentgateway/Dockerfile
+    command:
+      - serve
+      - --host=0.0.0.0
+      - --port=8787
+      - --registry=/data/registry
+      - --trust=/data/trust.json
+      - --issuer=${OIDC_ISSUER}
+      - --audience=${OIDC_AUDIENCE}
+      - --jwks-url=${OIDC_JWKS_URL}
+      - --groups-claim=groups
+      - --audit=/audit/audit.jsonl
+    volumes:
+      - ./data/registry:/data/registry:ro
+      - ./data/trust.json:/data/trust.json:ro
+      - ./audit:/audit
+    expose:
+      - "8787"
+    restart: unless-stopped
+
+  agentgateway:
+    image: cr.agentgateway.dev/agentgateway:v1.8.1
+    command: ["-f", "/etc/agentgateway/agentgateway.yaml"]
+    volumes:
+      - ./agentgateway.yaml:/etc/agentgateway/agentgateway.yaml:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mess-skills
+    restart: unless-stopped

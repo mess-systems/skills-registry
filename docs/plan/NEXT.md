@@ -8,9 +8,7 @@ Read this file first, then the change, then the requirements it links. See "Work
 
 ## Ready to implement
 
-| Change | Requirements | Milestone | Issues |
-|---|---|---|---|
-| [sr-chg-001-release-governance](../../openspec/changes/sr-chg-001-release-governance/proposal.md) | SR-FR-SRC-006, SR-FR-REL-006, SR-FR-LC-002, SR-FR-LC-004, SR-FR-REL-001, SR-FR-REL-009, SR-FR-LC-001, SR-FR-LC-006, SR-FR-AUD-001, SR-BR-002, SR-FR-CAT-002 | v0.1.0 | #5 |
+None.
 
 ## In progress
 

@@ -2,7 +2,7 @@
 
 **skills-registry from mess.systems** is an open, vendor-neutral layer for governing how [Agent Skills](https://agentskills.io/specification) reach your people. Skills stay in your Git repositories and go through review like code. skills-registry checks, versions and signs each release once, then publishes it to the marketplaces your AI clients already use, starting with Claude Code and VS Code with GitHub Copilot. It has no server and no database of its own: it runs in your CI.
 
-> **Status: pre-alpha.** A working TypeScript-on-Bun implementation of `mess-skills` lives in this repository (see [`docs/usage.md`](docs/usage.md) for install, `bun test` and `./demo.sh`). Development follows the [app-factory](https://github.com/mess-systems/app-factory) process: OpenSpec changes in [`openspec/`](openspec/), the next step in [`docs/plan/NEXT.md`](docs/plan/NEXT.md). Draft product requirements (revision 2) are in [`docs/requirements/`](docs/requirements/). The target platform is Kotlin/JVM; that decision is recorded in [ADR-001](docs/adr/ADR-001-kotlin-jvm-target.md). Interfaces and file formats will change without notice until `v0.1.0`.
+> **Status: pre-alpha (working TypeScript/Bun runtime).** `mess-skills` implements validation, signing, marketplace generation, static catalogue, release governance (`sr-chg-001`, `sr-chg-007`), and a read-only MCP Skills server verified live behind [agentgateway](https://agentgateway.dev/) `v1.8.1` (see [`docs/usage.md`](docs/usage.md) and [`examples/agentgateway/`](examples/agentgateway/)). Development follows the [app-factory](https://github.com/mess-systems/app-factory) process: OpenSpec changes in [`openspec/`](openspec/), next steps in [`docs/plan/NEXT.md`](docs/plan/NEXT.md). Draft product requirements (revision 2) are in [`docs/requirements/`](docs/requirements/). The long-term Kotlin/JVM target remains recorded in [ADR-001](docs/adr/ADR-001-kotlin-jvm-target.md).
 
 Choose your entry point: [For leaders](#for-leaders) or [For engineers](#for-engineers).
 
@@ -27,10 +27,10 @@ People get approved skills inside the assistant they already use, without a term
 ## For engineers
 
 - **Git is the source of truth.** Skills live in ordinary repositories (Forgejo or GitHub), change through pull requests with CODEOWNERS, and ship from signed tags. A version, once released, never changes.
-- **One check, one signature.** `mess-skills build` in CI runs `skills-ref validate`, a skill scanner and gitleaks, records the release in an index and signs it with Sigstore (keyless by default; your own key for closed networks).
+- **One check, one signature.** `mess-skills build` validates skills, records immutable releases in `index.json`, and signs them with **Sigstore** (keyless Fulcio/Rekor by default, or your own **ECDSA P-256 / Ed25519** key verified with `cosign verify-blob`; not Minisign). External report-only scanners (NVIDIA SkillSpector and Cisco skill-scanner) run in CI via [`scripts/scan-skills.sh`](scripts/scan-skills.sh).
 - **Marketplaces, generated.** `mess-skills gen` writes one marketplace per visibility group for Claude Code and for VS Code / GitHub Copilot. Read access to a marketplace repository is the group's visibility; only the CI bot writes there. Admins pin allowed marketplaces with the clients' managed settings.
 - **A static catalogue.** `mess-skills catalog` builds a site with search, skill cards and a decision log from Git history. Host it on any static hosting behind your SSO.
-- **Skills over MCP (next).** A pilot server for the MCP [Skills Extension](https://modelcontextprotocol.io/extensions/skills/overview) behind agentgateway, once a gateway release supports it.
+- **Skills over MCP.** `mess-skills serve` implements the read-only MCP [Skills Extension](https://modelcontextprotocol.io/extensions/skills/overview) (SEP-2640) and is verified live behind [agentgateway](https://agentgateway.dev/) `v1.8.1` (including multiplexed routes with default `failureMode: failClosed`, CEL `mcpAuthorization` over `jwt.groups` and `mcp.resource.name`, and OTLP tracing to Langfuse). `agentgateway` does not verify cryptographic skill signatures; `mess-skills serve` verifies Sigstore / ECDSA / Ed25519 signatures and live revocation itself. See [`examples/agentgateway/`](examples/agentgateway/).
 - **No external telemetry, no default credentials.**
 
 ## Implementation language
@@ -47,7 +47,7 @@ The language decision is recorded in [ADR-001](docs/adr/ADR-001-kotlin-jvm-targe
 |---|---|
 | Project | skills-registry, part of [mess.systems](https://mess.systems) (no separate brand) |
 | Repository | `github.com/mess-systems/skills-registry` |
-| Command-line tool | `mess-skills` (runs in CI: `build`, `gen`, `catalog`, `verify`) |
+| Command-line tool | `mess-skills` (`validate`, `build`, `sign`, `verify`, `gen`, `catalog`, `revoke`, `yank`, `export`, `import`, `report`, `tag-check`, `log-rebuild`, `serve`, `probe`) |
 
 The command is `mess-skills`, not `skills-registry`, so it does not clash with other tools of that name on a developer's `PATH`.
 
@@ -64,7 +64,7 @@ The command is `mess-skills`, not `skills-registry`, so it does not clash with o
 | First clients | Claude Code, VS Code with GitHub Copilot |
 | Components | checks, immutable versions and signing in CI; generated marketplaces per group; static catalogue for leaders and engineers; "propose a skill" issue form |
 
-Next: a Skills over MCP pilot, marketplaces for Cursor and Codex, then signed OCI artefacts. A device sync agent is in the backlog, not in the MVP.
+Implemented beyond core MVP: release governance (`export`/`import`, `pin`, separation of duties, `yank`, `report`, `tag-check`, `log-rebuild`) and Skills over MCP behind `agentgateway v1.8.1`. Next: marketplaces for Cursor and Codex, signed OCI artefacts, and a device sync agent.
 
 ## How it fits with other mess.systems projects
 

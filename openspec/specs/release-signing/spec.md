@@ -32,3 +32,53 @@ The system SHALL remove a revoked skill or version from every delivery channel o
 
 - **WHEN** a version is revoked
 - **THEN** the next `gen` and the next MCP request no longer offer it
+
+### Requirement: Release export and import
+
+The system SHALL export a release to an archive and import it only when the digest matches the index, as required by SR-FR-SRC-006.
+
+#### Scenario: AC-1 Imported release matches its digest
+
+- **WHEN** an admin imports an exported release whose archive was not changed
+- **THEN** the release appears in the index with the same digest
+
+#### Scenario: AC-2 Changed archive is refused
+
+- **WHEN** an admin imports an archive whose digest differs from the export
+- **THEN** the import fails and the index is unchanged
+
+### Requirement: Rollback of latest
+
+The system SHALL let an admin point `latest` to an earlier version only through an explicit `pin` with a reason, recorded in the decision log, as required by SR-FR-REL-006.
+
+#### Scenario: AC-3 Pinned latest
+
+- **WHEN** an admin sets a `pin` with a reason in the policy and runs the build
+- **THEN** `latest` points to the pinned version and the decision log shows the reason
+
+### Requirement: Separation of duties
+
+The system SHALL refuse a release whose only approver is its author, as required by SR-FR-LC-002.
+
+#### Scenario: AC-4 Author approves own release
+
+- **WHEN** the author is the only approver of a release
+- **THEN** the build fails and names the missing independent approval
+
+### Requirement: Pull request report
+
+The system SHALL print, for a pull request, which releases change, who must approve them and the scanner results, as required by SR-FR-LC-004.
+
+#### Scenario: AC-1 Report for a changed skill
+
+- **WHEN** a pull request changes one skill and CI runs the report command
+- **THEN** the report names the skill and its new version, the required approvers from the namespace reviewers and the scanner findings
+
+### Requirement: Recorded approval
+
+The system SHALL refuse to release a version without a recorded approval, as required by SR-FR-LC-001.
+
+#### Scenario: AC-2 No approval
+
+- **WHEN** a skill policy entry has no `approvedBy` and the build runs
+- **THEN** the build fails and names the missing approval

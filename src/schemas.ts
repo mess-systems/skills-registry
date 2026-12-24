@@ -8,7 +8,7 @@ const digest = z.string().regex(/^sha256:[0-9a-f]{64}$/);
 const semver = z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/);
 const kebab = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const skillId = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
-const lifecycle = z.enum(["active", "deprecated", "archived", "revoked"]);
+const lifecycle = z.enum(["active", "deprecated", "archived", "revoked", "yanked"]);
 const risk = z.object({
   level: z.enum(["low", "medium", "high"]),
   classes: z.array(z.enum(["instruction-only", "shell-execution", "network-access", "credential-access"])).min(1),
@@ -30,6 +30,8 @@ export const SkillsPolicySchema = z.object({
     decidedBy: z.string().optional(),
     decidedAt: z.string().optional(),
     replacedBy: skillId.optional(),
+    pin: semver.optional(),
+    ownerTransfer: z.object({ from: z.string().min(1), to: z.string().min(1), approvedBy: z.array(z.string().min(1)).min(2), reason: z.string().min(1) }).optional(),
   })),
 }).meta({ title: "skills-registry SkillsPolicy" });
 
@@ -40,7 +42,7 @@ export const SkillReleaseSchema = z.object({
   spec: z.object({
     id: skillId, namespace: kebab, name: kebab, version: semver, channel: z.enum(["stable", "beta"]),
     description: z.string().min(1).max(1024), license: z.string().optional(), compatibility: z.string().max(500).optional(),
-    owner: z.string().min(1), audiences: z.array(z.string()).min(1), approvedBy: z.array(z.string()), risk,
+    owner: z.string().min(1), author: z.string().optional(), audiences: z.array(z.string()).min(1), approvedBy: z.array(z.string()), risk,
     archive: z.object({ path: z.string(), format: z.literal("tar+gzip"), digest, size: z.number().int().nonnegative() }),
     skillMd: z.object({ digest, size: z.number().int().nonnegative() }),
     files: z.array(z.object({ path: z.string(), digest, size: z.number().int().nonnegative(), executable: z.boolean() })).min(1),

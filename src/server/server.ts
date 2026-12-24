@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Read-only MCP skills server (Skills Extension, SEP-2640) over Streamable HTTP.
-// Pilot for v0.2: meant to sit behind agentgateway, but verifies tokens itself.
+// Works standalone or behind agentgateway v1.8+ (MCP Skills Extension), verifying tokens itself.
 import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
 import { SkillsExtension } from "@modelcontextprotocol/server/ext/skills";
 import { AuditLog } from "./audit.ts";
@@ -43,7 +43,12 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
     return { principal: String(extra.principal ?? "anonymous"), groups: (extra.groups as string[]) ?? [], requestId: c.mcpReq?.id };
   };
   const handler = createMcpHandler(() => {
-    const mcp = new McpServer({ name: "mess-skills", version: "0.1.0-prototype" });
+    // Declare empty tools and prompts capabilities so tools/list and prompts/list return
+    // empty lists instead of -32601 when multiplexed behind agentgateway v1.8+ with failClosed.
+    const mcp = new McpServer(
+      { name: "mess-skills", version: "0.1.0-prototype" },
+      { capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } } },
+    );
     new SkillsExtension({ source: rbacSource(() => state, caller, audit), cacheHint: { ttlMs: 0, cacheScope: "private" } }).attach(mcp);
     return mcp;
   });

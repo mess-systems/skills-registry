@@ -122,6 +122,41 @@
           "decidedBy": {
             "type": "string"
           },
+          "ownerTransfer": {
+            "properties": {
+              "approvedBy": {
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "minItems": 2,
+                "type": "array"
+              },
+              "from": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "reason": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "to": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "approvedBy",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "pin": {
+            "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+            "type": "string"
+          },
           "reason": {
             "type": "string"
           },
@@ -134,7 +169,8 @@
               "active",
               "deprecated",
               "archived",
-              "revoked"
+              "revoked",
+              "yanked"
             ],
             "type": "string"
           }
