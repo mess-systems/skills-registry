@@ -1,6 +1,6 @@
 # Company skills registry starter
 
-Copy this folder into a new Git repository and run the release cycle with `mess-skills` v0.1.0.
+Copy this folder into a new Git repository and run the release cycle with `mess-skills` v0.2.0.
 
 The policy file is `skills-policy.yaml`, the default name `mess-skills` reads. A file named only `policy.yaml` is not picked up unless you pass `--policy policy.yaml`.
 
@@ -16,7 +16,7 @@ cd /path/to/company-skills
 2. Install the released binary:
 
 ```sh
-curl -fsSL -o /tmp/install-mess-skills.sh https://raw.githubusercontent.com/mess-systems/skills-registry/v0.1.0/scripts/install-mess-skills.sh
+curl -fsSL -o /tmp/install-mess-skills.sh https://raw.githubusercontent.com/mess-systems/skills-registry/v0.2.0/scripts/install-mess-skills.sh
 bash /tmp/install-mess-skills.sh "$HOME/.local/bin"
 export PATH="$HOME/.local/bin:$PATH"
 ```
@@ -34,7 +34,7 @@ mess-skills catalog --trust trust.json
 mess-skills report --repo . --registry registry
 ```
 
-4. Put the workflow in place. `.github/workflows/skills-ci.yml` installs `mess-skills` v0.1.0, runs `report` on pull requests, and on a signed tag `<namespace>/<skill>/v<semver>` builds, signs, commits `registry/`, pushes marketplaces and publishes the catalogue to GitHub Pages.
+4. Put the workflow in place. `.github/workflows/skills-ci.yml` installs `mess-skills` v0.2.0, runs `report` on pull requests, and on a signed tag `<namespace>/<skill>/v<semver>` builds, signs, commits `registry/`, pushes marketplaces and publishes the catalogue to GitHub Pages.
 
 5. Create the release tag:
 

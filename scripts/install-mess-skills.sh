@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Install the mess-skills v0.1.0 release binary and verify SHA256SUMS.txt.
+# Install the mess-skills release binary (default v0.2.0, override with MESS_SKILLS_VERSION) and verify SHA256SUMS.txt.
 # Usage: scripts/install-mess-skills.sh [install-dir]
 set -euo pipefail
 
-VERSION="v0.1.0"
+VERSION="${MESS_SKILLS_VERSION:-v0.2.0}"
 BASE="https://github.com/mess-systems/skills-registry/releases/download/${VERSION}"
 DEST="${1:-${HOME}/.local/bin}"
 arch="$(uname -m)"
