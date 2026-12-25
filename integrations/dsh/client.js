@@ -7,7 +7,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useEffect } = require('react')
     const id = 'mess-skills'
     const style = `
-      .mess-skills { color:var(--dsw-alias-label-primary); background:var(--dsw-alias-bg-layer-2);
+      .mess-skills { color:var(--dsw-alias-label-primary); background:transparent;
         font: 14px/22px var(--dsw-font-family, "IBM Plex Sans",sans-serif); padding:24px; overflow:auto; height:100%; width:100% }
       .mess-skills > div { max-width:760px; margin:auto }
       .mess-skills form,.mess-skills article { display:flex; align-items:center; gap:12px; padding:16px 0; border-bottom:1px solid #8885 }
