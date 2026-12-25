@@ -369,6 +369,23 @@ function unlinkFromAgents(skillName: string, projectDir: string, agents: AgentTa
 // Public commands
 // ---------------------------------------------------------------------------
 
+/** Search catalog metadata only. Installation still verifies the chosen release. */
+export async function searchSkills(query: string, registry: string | undefined, projectDir: string) {
+  const resolved = resolveRegistry(registry, projectDir);
+  try {
+    const index = await loadRemoteIndex(resolved);
+    const term = query.trim().toLowerCase();
+    return index.skills.flatMap((entry) => {
+      const version = servedVersion(entry);
+      const { id, description } = entry;
+      return version && `${id} ${description}`.toLowerCase().includes(term)
+        ? [{ id, version, description }] : [];
+    });
+  } finally {
+    if (resolved.tempDir) rmSync(resolved.tempDir, { recursive: true, force: true });
+  }
+}
+
 export async function addSkill(id: string, versionSpec: string | undefined, opts: AddOptions): Promise<AddOutcome> {
   const resolved = resolveRegistry(opts.registry, opts.projectDir);
   try {
