@@ -9,7 +9,7 @@ import { applyPolicyStatus, buildPullRequestReport, buildRelease, exportRelease,
 import { generateKeys, loadTrust, signRegistry, verifyRelease } from "./sign.ts";
 import { generateMarketplaces } from "./gen.ts";
 import { buildCatalog } from "./catalog.ts";
-import { addSkill, installFromLock, listInstalled, removeSkill, type AgentTarget } from "./install.ts";
+import { searchSkills, addSkill, installFromLock, listInstalled, removeSkill, type AgentTarget } from "./install.ts";
 import { nowIso, readJson, writeJson, writeText, UserError } from "./util.ts";
 
 const HELP = `mess-skills: skills-registry by mess.systems (prototype)
@@ -32,6 +32,7 @@ CI commands
   import     Add an exported release after checking its digests, then rewrite index.json: import <file>
 
 Local installer
+  search     Search available skills by id or description: search [query]
   add        Install a verified skill: add <namespace/skill>[@<version>] [--agent agents|claude|all] [--global] [--copy]
   install    Restore every skill pinned in skills-lock.json (re-verifies signature and digest)
   list       List locally installed skills and their lockfile status
@@ -173,6 +174,11 @@ export async function main(argv: string[]): Promise<number> {
       const r = importRelease(registry, new Uint8Array(readFileSync(resolve(file))));
       const index = writeIndex(registry, loadPolicy(policyPath));
       out(r, `${r.result} ${r.id}@${r.version} ${r.digest}; index: ${index.skills.length} skills`);
+      return 0;
+    }
+    case "search": {
+      const results = await searchSkills(positionals.slice(1).join(" "), a.registry, repo);
+      out(results, results.map((r) => `${r.id}@${r.version} ${r.description}`).join("\n"));
       return 0;
     }
     case "add": {
