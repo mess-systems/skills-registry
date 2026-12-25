@@ -44,3 +44,23 @@ git push origin example/hello/v1.0.0
 ```
 
 Replace `example-org`, create the marketplace repositories, set `MARKETPLACE_TOKEN`, and enable GitHub Pages. Client setup is in [`docs/clients.md`](../../docs/clients.md).
+
+## Signing modes
+
+The included workflow (`.github/workflows/skills-ci.yml`) signs **keyless** with Sigstore (`mess-skills sign --keyless`, using the GitHub Actions OIDC token). The included `trust.json` trusts that keyless identity for `example-org/company-skills`:
+
+```json
+{
+  "keys": ["keys/signing-key.pub.pem"],
+  "keyless": [
+    {
+      "issuer": "https://token.actions.githubusercontent.com",
+      "identity": "https://github.com/example-org/company-skills/.github/workflows/skills-ci.yml@refs/heads/main"
+    }
+  ]
+}
+```
+
+Update the `identity` URL to match your repository and workflow path, or verification will reject the release.
+
+**Own-key alternative** (closed networks, Forgejo, or anywhere without Sigstore OIDC): generate a key pair with `mess-skills keygen --out keys`, change the workflow step from `mess-skills sign --keyless` to `mess-skills sign --key keys/signing-key.pem` (store the private key as a CI secret, not in the repository), and keep only the `keys` entry in `trust.json` pointing at `keys/signing-key.pub.pem`. Remove the `keyless` block.

@@ -1,6 +1,6 @@
 # Using mess-skills
 
-**skills-registry from mess.systems** is an open, vendor-neutral layer for governing how [Agent Skills](https://agentskills.io/specification) reach your people. Skills stay in your Git repositories and go through review like code. skills-registry checks, versions and signs each release once, then publishes it to the marketplaces your AI clients already use, starting with Claude Code and VS Code with GitHub Copilot. It has no server and no database of its own: it runs in your CI.
+**skills-registry from mess.systems** is an open, vendor-neutral layer for governing how [Agent Skills](https://agentskills.io/specification) reach your people. Skills stay in your Git repositories and go through review like code. skills-registry checks, versions and signs each release once, then delivers it through generated marketplaces, a read-only MCP Skills server, and a verified local installer (`mess-skills add`) for agents that read skills from local directories.
 
 > **Status: v0.1.0.** The first release is [v0.1.0](https://github.com/mess-systems/skills-registry/releases/tag/v0.1.0): standalone binaries, `SHA256SUMS.txt`, and the image `ghcr.io/mess-systems/skills-registry:v0.1.0`. The stable Kotlin build remains the long-term target, with the same file formats.
 
@@ -18,7 +18,7 @@ Choose your entry point: [For leaders](#for-leaders) or [For engineers](#for-eng
 
 People get approved skills inside the assistant they already use. You get a plain-language catalogue ("For leaders") with counters, risk in plain words ("runs scripts on the employee's computer", "connects to the network") and a decision log.
 
-**What it costs.** The software is free (Apache-2.0). There is no server or database to run for the core: it uses the Git hosting and CI you already have. The optional MCP server is one small stateless process. The main cost is one engineer's time to set it up and reviewers in each department.
+**What it costs.** The software is free (Apache-2.0). The core runs in the Git hosting and CI you already have; the optional MCP server is one small stateless process, and the local installer runs on each developer's machine. The main cost is one engineer's time to set it up and reviewers in each department.
 
 **What it is not.** Not another skills store, not a public hub, not a replacement for vendor marketplaces: it fills them from one reviewed source.
 
@@ -117,7 +117,7 @@ flowchart LR
   REG -- "catalog" --> CAT["static catalogue<br/>For leaders / For engineers"]
   MP --> CC["Claude Code"]
   MP --> VS["VS Code / GitHub Copilot"]
-  REG -. "v0.2 pilot" .-> MCP["mess-skills serve<br/>MCP Skills Extension"]
+  REG -- "serve" --> MCP["mess-skills serve<br/>MCP Skills Extension"]
   IDP["OIDC provider<br/>JWKS, groups claim"] -. "tokens" .-> MCP
   MCP -. "behind agentgateway" .-> CC
   MCP -. "behind agentgateway" .-> VS

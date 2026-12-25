@@ -1,3 +1,9 @@
 {
-  "keys": ["keys/signing-key.pub.pem"]
+  "keys": ["keys/signing-key.pub.pem"],
+  "keyless": [
+    {
+      "issuer": "https://token.actions.githubusercontent.com",
+      "identity": "https://github.com/example-org/company-skills/.github/workflows/skills-ci.yml@refs/heads/main"
+    }
+  ]
 }

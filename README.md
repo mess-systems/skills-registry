@@ -1,6 +1,6 @@
 # skills-registry
 
-**skills-registry from mess.systems** is an open, vendor-neutral layer for governing how [Agent Skills](https://agentskills.io/specification) reach your people. Skills stay in your Git repositories and go through review like code. skills-registry checks, versions and signs each release once, then publishes it to the marketplaces your AI clients already use, starting with Claude Code and VS Code with GitHub Copilot. It has no server and no database of its own: it runs in your CI.
+**skills-registry from mess.systems** is an open, vendor-neutral layer for governing how [Agent Skills](https://agentskills.io/specification) reach your people. Skills stay in your Git repositories and go through review like code. skills-registry checks, versions and signs each release once, then delivers it through the channels your AI clients already use: generated marketplaces, a read-only MCP Skills server, and a verified local installer (`mess-skills add`) for agents that read skills from local directories.
 
 > **Status: v0.1.0.** The first release is [v0.1.0](https://github.com/mess-systems/skills-registry/releases/tag/v0.1.0). `mess-skills` implements validation, signing, marketplace generation, static catalogue, release governance (`sr-chg-001`, `sr-chg-007`), and a read-only MCP Skills server verified live behind [agentgateway](https://agentgateway.dev/) `v1.8.1` (see [`docs/usage.md`](docs/usage.md) and [`examples/agentgateway/`](examples/agentgateway/)). Development follows the [app-factory](https://github.com/mess-systems/app-factory) process: OpenSpec changes in [`openspec/`](openspec/), next steps in [`docs/plan/NEXT.md`](docs/plan/NEXT.md). Draft product requirements (revision 2) are in [`docs/requirements/`](docs/requirements/). The long-term Kotlin/JVM target remains recorded in [ADR-001](docs/adr/ADR-001-kotlin-jvm-target.md).
 
@@ -20,7 +20,7 @@ People get approved skills inside the assistant they already use, without a term
 
 **Risks it reduces.** Unreviewed skills from public catalogues, the same task solved three different ways, and no record of who allowed what.
 
-**What it costs.** The software is free (Apache-2.0). There is no server or database to run: it uses the Git hosting and CI you already have. The main cost is one engineer's time to set it up and reviewers in each department.
+**What it costs.** The software is free (Apache-2.0). The core runs in the Git hosting and CI you already have; the optional MCP server is one small stateless process. The main cost is one engineer's time to set it up and reviewers in each department.
 
 **What it is not.** It is not another skills store, not a public hub, and not a replacement for vendor marketplaces: it fills them from one reviewed source.
 

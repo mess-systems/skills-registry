@@ -1,6 +1,6 @@
 # Running mess-skills behind agentgateway v1.8+
 
-[agentgateway](https://agentgateway.dev/) added support for the MCP [Skills Extension](https://modelcontextprotocol.io/extensions/skills/overview) (SEP-2640) in `v1.8.0`. This folder contains a working configuration tested live against `agentgateway v1.8.1`.
+[agentgateway](https://agentgateway.dev/) added support for the MCP [Skills Extension](https://modelcontextprotocol.io/extensions/skills/overview) (SEP-2640) in `v1.8.0`. This folder contains a working configuration tested live against **`agentgateway v1.8.1`** (the verified baseline). **`v1.9.0-alpha.1`** also works and adds Skills `SEP-2640` support refinements; pin `v1.8.1` for production.
 
 ## What each component verifies
 
@@ -36,3 +36,21 @@ bun bin/mess-skills.ts probe --url http://localhost:3000/mcp --token "$TOKEN"
 ```
 
 Client setup for Claude Code, VS Code / GitHub Copilot and OpenCode: [`docs/clients.md`](../../docs/clients.md). The gateway serves skills on `/skills/mcp` and on `/mcp`.
+
+## Keeping the registry in sync
+
+CI commits `registry/` to Git, but the `mess-skills` container mounts `./data/registry` from disk. Without a sync step, newly released skills never reach the server. Two mechanisms are provided:
+
+### Option A: sync script from CI (recommended)
+
+After `mess-skills build && sign && verify` in CI, run:
+
+```bash
+./scripts/sync-registry.sh ./registry ./data https://localhost:3000
+```
+
+The script copies `registry/` and `trust.json` into a staging directory, moves them into place atomically (`mv -T`, same filesystem), and then runs `mess-skills probe` against the gateway to confirm the server picked up the new `index.json`. The serve mtime watcher reloads without a container restart. Set `SKILLS_TOKEN` for the probe step.
+
+### Option B: polling sidecar
+
+Uncomment the `registry-sync` service in `compose.yaml`. It clones the registry repository every `SYNC_INTERVAL` seconds (default 60) and atomically swaps the shared `./data/registry` directory. Set `REGISTRY_REPO` to your skills repository URL.
