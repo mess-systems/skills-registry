@@ -1,6 +1,6 @@
 # Example skills repository
 
-A sample repository for skills-registry by mess.systems: four skills in two namespaces,
+A sample repository for skills-registry by mess.systems: five skills in three namespaces,
 a policy file, CI workflows for GitHub Actions and Forgejo Actions, and a "Propose a skill"
 issue form.
 
@@ -10,6 +10,7 @@ issue form.
 | `platform/changelog-summary` | engineering | skill with a shell script (shell-execution) |
 | `finance/token-spend-report` | finance | restricted audience; script that reaches the network |
 | `platform/legacy-deploy-notes` | engineering | revoked: hidden from marketplaces and the MCP server |
+| `editorial/research-visuals` | everyone | instruction-only demo skill adapted from google-gemini/demolab (Apache-2.0) |
 
 Run `../../demo.sh` from the repository root to see the whole flow.
 

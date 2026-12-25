@@ -28,6 +28,10 @@ namespaces:
     owner: team-finance
     reviewers: [carol@example.com]
     description: Finance department skills
+  editorial:
+    owner: team-editorial
+    reviewers: [dave@example.com, erin@example.com]
+    description: Skills for writing, editing and illustrating posts and reports
 skills:
   platform/review-requirements:
     audiences: [everyone]
@@ -48,3 +52,7 @@ skills:
     decidedBy: alice@example.com
     decidedAt: "2026-11-20T10:00:00Z"
     replacedBy: platform/changelog-summary
+  editorial/research-visuals:
+    audiences: [everyone]
+    status: active
+    approvedBy: [dave@example.com]

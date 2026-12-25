@@ -103,7 +103,7 @@ describe("immutability (SKR-FR-002)", () => {
     const r = repo();
     build(r.repo);
     const ev = readEvents(r.registry);
-    expect(ev.filter((e) => e.action === "release").length).toBe(4);
+    expect(ev.filter((e) => e.action === "release").length).toBe(5);
     expect(ev.some((e) => e.action === "status" || e.action === "release")).toBe(true);
   });
   test("validation errors stop the build before anything is released", async () => {

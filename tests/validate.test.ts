@@ -22,13 +22,15 @@ const GOOD = 'name: demo-skill\ndescription: Does a demo task for tests. Use whe
 describe("example skills", () => {
   const policy = loadPolicy(join(EXAMPLE, "skills-policy.yaml"));
   const results = Object.fromEntries(discoverSkills(EXAMPLE).map((s) => [s.id, validateSkill(s, policy)]));
-  test("all four validate without errors", () => {
-    expect(Object.keys(results).sort()).toEqual(["finance/token-spend-report", "platform/changelog-summary", "platform/legacy-deploy-notes", "platform/review-requirements"]);
+  test("all five validate without errors", () => {
+    expect(Object.keys(results).sort()).toEqual(["editorial/research-visuals", "finance/token-spend-report", "platform/changelog-summary", "platform/legacy-deploy-notes", "platform/review-requirements"]);
     for (const r of Object.values(results)) expect(r.errors).toEqual([]);
   });
   test("risk classes", () => {
     expect(results["platform/review-requirements"]!.scan.classes).toEqual(["instruction-only"]);
     expect(results["platform/review-requirements"]!.scan.level).toBe("low");
+    expect(results["editorial/research-visuals"]!.scan.classes).toEqual(["instruction-only"]);
+    expect(results["editorial/research-visuals"]!.scan.level).toBe("low");
     expect(results["platform/changelog-summary"]!.scan.classes).toEqual(["shell-execution"]);
     expect(results["platform/changelog-summary"]!.scan.level).toBe("medium");
     expect(results["finance/token-spend-report"]!.scan.classes).toEqual(["shell-execution", "network-access"]);

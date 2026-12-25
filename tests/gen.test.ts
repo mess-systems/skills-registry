@@ -22,7 +22,7 @@ describe("marketplaces per group", () => {
   test("one marketplace per group, with the right plugins", () => {
     expect(res.marketplaces).toEqual([
       { name: "example-skills-engineering", group: "engineering", plugins: ["platform-changelog-summary"] },
-      { name: "example-skills-everyone", group: "everyone", plugins: ["platform-review-requirements"] },
+      { name: "example-skills-everyone", group: "everyone", plugins: ["editorial-research-visuals", "platform-review-requirements"] },
       { name: "example-skills-finance", group: "finance", plugins: ["finance-token-spend-report"] },
     ]);
   });

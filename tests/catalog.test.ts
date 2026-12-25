@@ -29,7 +29,7 @@ describe("static catalogue", () => {
   });
   test("all view lists every skill, including the revoked one with its reason", () => {
     const d = data("all");
-    expect(d.cards.map((c: { id: string }) => c.id).sort()).toEqual(["finance/token-spend-report", "platform/changelog-summary", "platform/legacy-deploy-notes", "platform/review-requirements"]);
+    expect(d.cards.map((c: { id: string }) => c.id).sort()).toEqual(["editorial/research-visuals", "finance/token-spend-report", "platform/changelog-summary", "platform/legacy-deploy-notes", "platform/review-requirements"]);
     const rev = d.cards.find((c: { id: string }) => c.id === "platform/legacy-deploy-notes");
     expect(rev.status).toBe("revoked");
     expect(rev.reason).toContain("retired deployment path");
