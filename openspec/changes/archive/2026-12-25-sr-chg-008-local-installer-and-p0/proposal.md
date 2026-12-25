@@ -41,7 +41,7 @@ None.
 
 ## Traceability
 
-- Status: approved
+- Status: done
 - Requirements: none (no new product requirements; tooling and documentation)
 - Design: none
 - Milestone: v0.2.0

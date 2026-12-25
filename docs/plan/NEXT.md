@@ -8,9 +8,7 @@ Read this file first, then the change, then the requirements it links. See "Work
 
 ## Ready to implement
 
-| Change | Requirements | Milestone | Issues |
-|---|---|---|---|
-| [sr-chg-008-local-installer-and-p0](../../openspec/changes/sr-chg-008-local-installer-and-p0/proposal.md) | none | v0.2.0 | #14 |
+None.
 
 ## In progress
 
