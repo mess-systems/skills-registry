@@ -1,0 +1,70 @@
+{
+  "$id": "https://mess.systems/schemas/skills-registry/v1alpha1/skills-lock.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "apiVersion": {
+      "type": "string"
+    },
+    "kind": {
+      "const": "SkillsLock",
+      "type": "string"
+    },
+    "skills": {
+      "items": {
+        "properties": {
+          "agents": {
+            "items": {
+              "enum": [
+                "agents",
+                "claude"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*\\/[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "symlink",
+              "copy"
+            ],
+            "type": "string"
+          },
+          "registry": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "digest",
+          "registry",
+          "agents",
+          "mode"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "skills"
+  ],
+  "title": "skills-registry skills lockfile",
+  "type": "object"
+}

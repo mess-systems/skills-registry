@@ -9,6 +9,7 @@ import { applyPolicyStatus, buildPullRequestReport, buildRelease, exportRelease,
 import { generateKeys, loadTrust, signRegistry, verifyRelease } from "./sign.ts";
 import { generateMarketplaces } from "./gen.ts";
 import { buildCatalog } from "./catalog.ts";
+import { addSkill, installFromLock, listInstalled, removeSkill, type AgentTarget } from "./install.ts";
 import { nowIso, readJson, writeJson, writeText, UserError } from "./util.ts";
 
 const HELP = `mess-skills: skills-registry by mess.systems (prototype)
@@ -30,6 +31,12 @@ CI commands
   export     Write one release to an archive: export <namespace/skill>@<version> --out <file>
   import     Add an exported release after checking its digests, then rewrite index.json: import <file>
 
+Local installer
+  add        Install a verified skill: add <namespace/skill>[@<version>] [--agent agents|claude|all] [--global] [--copy]
+  install    Restore every skill pinned in skills-lock.json (re-verifies signature and digest)
+  list       List locally installed skills and their lockfile status
+  remove     Remove a skill: remove <namespace/skill>
+
 Other
   keygen     Create a signing key pair (--type ecdsa-p256|ed25519, default ecdsa-p256)
   serve      Run the read-only MCP skills server (SEP-2640) with per-request group checks
@@ -40,9 +47,17 @@ Other
 Common options
   --repo <dir>        skills repository root (default .)
   --policy <file>     skills-policy file (default <repo>/skills-policy.yaml)
-  --registry <dir>    release store (default <repo>/registry)
+  --registry <dir>    release store (default <repo>/registry); add/install also accept file://, https:// and git URLs,
+                      or MESS_SKILLS_REGISTRY / .mess-skills.json
   --trust <file>      trust policy JSON: {"keys": [pem paths], "keyless": [{"issuer", "identity"}]}
   --json              machine-readable output
+
+Installer options
+  --agent <list>      target agent(s): agents (.agents/skills/, default), claude (.claude/skills/), all; comma-separated
+  --global, -g        install into user-level directories (~/.agents/skills/, ~/.claude/skills/); no lockfile
+  --copy              copy files instead of symlinking from .mess-skills/store/
+  --lock <path>       lockfile path (default skills-lock.json in the project root)
+  --allow-unsigned    opt-in for local dev/testing only; unsigned releases fail by default
 `;
 
 const OPTIONS = {
@@ -55,6 +70,7 @@ const OPTIONS = {
   issuer: { type: "string" }, audience: { type: "string" }, "groups-claim": { type: "string" }, audit: { type: "string" },
   "issuer-dir": { type: "string" }, sub: { type: "string" }, groups: { type: "string" }, url: { type: "string" }, token: { type: "string" },
   "scan-report": { type: "string" }, write: { type: "boolean" }, id: { type: "string" },
+  agent: { type: "string" }, global: { type: "boolean", short: "g" }, copy: { type: "boolean" }, lock: { type: "string" },
   read: { type: "string", multiple: true }, get: { type: "string", multiple: true }, help: { type: "boolean", short: "h" },
 } as const;
 
@@ -157,6 +173,62 @@ export async function main(argv: string[]): Promise<number> {
       const r = importRelease(registry, new Uint8Array(readFileSync(resolve(file))));
       const index = writeIndex(registry, loadPolicy(policyPath));
       out(r, `${r.result} ${r.id}@${r.version} ${r.digest}; index: ${index.skills.length} skills`);
+      return 0;
+    }
+    case "add": {
+      const spec = positionals[1];
+      if (!spec) throw new UserError("usage: mess-skills add <namespace/skill>[@<version>] [--registry <path-or-url>] [--agent agents|claude|all] [--global] [--copy]");
+      const [id, version] = spec.split("@");
+      if (!id || !/^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))
+        throw new UserError(`invalid skill id "${id}"; expected <namespace>/<skill>[@<version>]`);
+      const agents = parseAgents(a.agent);
+      const r = await addSkill(id, version, {
+        projectDir: repo,
+        registry: a.registry,
+        trustPath: a.trust,
+        agents,
+        global: a.global ?? false,
+        copy: a.copy ?? false,
+        lockPath: a.lock ? resolve(a.lock) : undefined,
+        allowUnsigned: a["allow-unsigned"] ?? false,
+      });
+      out(r, `installed ${r.id}@${r.version} ${r.digest}\n  store: ${r.storeDir}\n  ${r.targets.map((t) => "-> " + t).join("\n  ")}`);
+      return 0;
+    }
+    case "install": {
+      const lockPath = resolve(a.lock ?? join(repo, "skills-lock.json"));
+      if (!existsSync(lockPath)) throw new UserError(`no lockfile at ${lockPath}; run mess-skills add first`);
+      const results = await installFromLock({
+        projectDir: repo,
+        trustPath: a.trust,
+        lockPath,
+        allowUnsigned: a["allow-unsigned"] ?? false,
+      });
+      out(results, results.map((r) => `installed ${r.id}@${r.version} ${r.digest}`).join("\n") || "lockfile is empty");
+      return 0;
+    }
+    case "list": {
+      const entries = listInstalled({
+        projectDir: repo,
+        global: a.global ?? false,
+        lockPath: a.lock ? resolve(a.lock) : undefined,
+      });
+      out(entries, entries.map((e) => {
+        const status = !e.inLock ? "not in lockfile" : e.lockMatch ? "ok" : "MISMATCH";
+        const dirs = e.targetDirs.length ? ` -> ${e.targetDirs.join(", ")}` : "";
+        return `${e.id}@${e.version} [${e.agents.join(",") || "-"}] ${status}${dirs}`;
+      }).join("\n") || "no skills installed");
+      return 0;
+    }
+    case "remove": {
+      const id = positionals[1];
+      if (!id) throw new UserError("usage: mess-skills remove <namespace/skill>");
+      const r = removeSkill(id, {
+        projectDir: repo,
+        global: a.global ?? false,
+        lockPath: a.lock ? resolve(a.lock) : undefined,
+      });
+      out(r, `removed ${id}${r.removed.length ? `\n  ${r.removed.map((t) => "- " + t).join("\n  ")}` : " (was not installed)"}`);
       return 0;
     }
     case "yank": {
@@ -274,6 +346,18 @@ export async function main(argv: string[]): Promise<number> {
 function envRepo(): string | undefined {
   const s = process.env.GITHUB_SERVER_URL, r = process.env.GITHUB_REPOSITORY;
   return s && r ? `${s}/${r}` : undefined;
+}
+
+function parseAgents(spec: string | undefined): AgentTarget[] {
+  if (!spec) return ["agents"];
+  const out = new Set<AgentTarget>();
+  for (const part of spec.split(",")) {
+    const p = part.trim();
+    if (p === "all") { out.add("agents"); out.add("claude"); }
+    else if (p === "agents" || p === "claude") out.add(p);
+    else throw new UserError(`unknown agent "${p}"; expected agents, claude or all`);
+  }
+  return [...out];
 }
 
 export function fmtValidation(r: ValidationResult): string {

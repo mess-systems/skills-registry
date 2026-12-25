@@ -3,6 +3,11 @@
 #   1. Replace placeholders in agentgateway.yaml (issuer, audience, gateway host).
 #   2. Mount your built and signed registry directory and trust.json.
 #   3. Ensure your OIDC provider (for example Keycloak) serves JWKS and emits the groups claim.
+#
+# Registry updates: CI commits registry/ to Git but the serve container mounts
+# ./data/registry. Two ways to close that gap:
+#   a. Run scripts/sync-registry.sh from CI after a release (atomic copy + probe).
+#   b. Uncomment the registry-sync sidecar below for a polling sync every 60s.
 
 services:
   mess-skills:
@@ -36,3 +41,27 @@ services:
     depends_on:
       - mess-skills
     restart: unless-stopped
+
+  # Optional: poll a Git repository for registry/ updates and sync them
+  # atomically into the volume shared with mess-skills serve. The serve mtime
+  # watcher reloads index.json without a restart. Uncomment to enable.
+  #
+  # registry-sync:
+  #   image: alpine:3.21
+  #   command: >
+  #     sh -c 'while true; do
+  #       git clone --depth 1 "$$REGISTRY_REPO" /tmp/src 2>/dev/null ||
+  #         (cd /tmp/src && git pull);
+  #       cp -r /tmp/src/registry/. /data/new-registry/ &&
+  #       rm -rf /data/registry.old &&
+  #       mv /data/registry /data/registry.old 2>/dev/null || true;
+  #       mv /data/new-registry /data/registry;
+  #       rm -rf /data/registry.old /tmp/src;
+  #       sleep "$${SYNC_INTERVAL:-60}";
+  #     done'
+  #   environment:
+  #     REGISTRY_REPO: ${REGISTRY_REPO:-https://git.example.com/skills.git}
+  #     SYNC_INTERVAL: ${SYNC_INTERVAL:-60}
+  #   volumes:
+  #     - ./data:/data
+  #   restart: unless-stopped
