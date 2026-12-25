@@ -1,11 +1,13 @@
 # Example Forgejo Actions workflow for a skills repository.
 # Uses own-key signing: Forgejo Actions OIDC tokens are not accepted by the public
 # Sigstore Fulcio today (to be checked); keep the private key in a Forgejo secret.
+# Release tags are <namespace>/<skill>/v<semver>.
+# mess-skills is installed from the v0.1.0 GitHub Release and checked against SHA256SUMS.txt.
 name: skills-release
 on:
   pull_request:
   push:
-    tags: ["skills-*"]
+    tags: ["*/*/v*"]
 jobs:
   release:
     runs-on: docker
@@ -13,27 +15,22 @@ jobs:
     steps:
       - uses: https://code.forgejo.org/actions/checkout@v4
         with: { fetch-depth: 0 }
-      # mess-skills is not published yet: run it from a checkout of skills-registry.
-      - name: Install mess-skills from source
-        run: |
-          git clone --depth 1 https://github.com/mess-systems/skills-registry.git "$RUNNER_TEMP/mess-skills"
-          (cd "$RUNNER_TEMP/mess-skills" && bun install --frozen-lockfile)
-          printf '#!/bin/sh\nexec bun "%s/mess-skills/bin/mess-skills.ts" "$@"\n' "$RUNNER_TEMP" > /usr/local/bin/mess-skills
-          chmod +x /usr/local/bin/mess-skills
-      - run: mess-skills validate
-      # Report-only external skill scanners (first step of SR-FR-SCAN-001). The
-      # container image has no Python 3.12+, so install uv (from GitHub releases) and let
-      # it provide Python 3.13 plus the pinned scanners: skillspector==2.14.0 run with
-      # --no-llm and cisco-ai-skill-scanner==2.3.3 without LLM options, by
-      # scripts/scan-skills.sh from the skills-registry clone. No secrets are used.
-      # Findings never fail the job; a scanner run error does.
-      # Forgejo difference from the GitHub example: all skills under skills/ are
-      # scanned on every run; the PR-diff scope uses the github.event payload.
-      - name: Install skill scanners (pinned versions, no LLM)
+      - name: Install mess-skills v0.1.0
         run: |
           set -euo pipefail
           apt-get update
-          apt-get install -y --no-install-recommends curl ca-certificates
+          apt-get install -y --no-install-recommends curl ca-certificates git
+          curl -fsSL -o /tmp/install-mess-skills.sh https://raw.githubusercontent.com/mess-systems/skills-registry/v0.1.0/scripts/install-mess-skills.sh
+          bash /tmp/install-mess-skills.sh /usr/local/bin
+          curl -fsSL -o /tmp/scan-skills.sh https://raw.githubusercontent.com/mess-systems/skills-registry/v0.1.0/scripts/scan-skills.sh
+          curl -fsSL -o /tmp/publish-generated.sh https://raw.githubusercontent.com/mess-systems/skills-registry/v0.1.0/scripts/publish-generated.sh
+      - run: mess-skills validate
+      - name: Pull request report
+        if: forgejo.event_name == 'pull_request'
+        run: mess-skills report --repo . --registry registry
+      - name: Install skill scanners (pinned versions, no LLM)
+        run: |
+          set -euo pipefail
           curl -LsSf https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-unknown-linux-gnu.tar.gz -o /tmp/uv.tar.gz
           tar -xzf /tmp/uv.tar.gz -C /tmp
           UV=/tmp/uv-x86_64-unknown-linux-gnu/uv
@@ -41,17 +38,24 @@ jobs:
           "$UV" venv "$RUNNER_TEMP/venv" --python 3.13
           "$UV" pip install --python "$RUNNER_TEMP/venv/bin/python" skillspector==2.14.0 cisco-ai-skill-scanner==2.3.3
       - name: Scan skills (report-only)
-        run: PATH="$RUNNER_TEMP/venv/bin:$PATH" "$RUNNER_TEMP/mess-skills/scripts/scan-skills.sh" /tmp/skill-scanner-reports skills
-      # The actions/upload-artifact mirror on code.forgejo.org does not work; Forgejo
-      # ships a patched fork at code.forgejo.org/forgejo/upload-artifact (tag v4).
+        run: PATH="$RUNNER_TEMP/venv/bin:$PATH" bash /tmp/scan-skills.sh /tmp/skill-scanner-reports skills
       - name: Upload scanner reports
         if: always()
         uses: https://code.forgejo.org/forgejo/upload-artifact/src/tag/v4
         with:
           name: skill-scanner-reports
           path: /tmp/skill-scanner-reports
-      - if: startsWith(forgejo.ref, 'refs/tags/skills-')
+      - name: Build, sign and publish the release
+        if: startsWith(forgejo.ref, 'refs/tags/') && contains(forgejo.ref, '/v')
+        env:
+          SIGNING_KEY: ${{ secrets.SKILLS_SIGNING_KEY }}
+          MARKETPLACE_TOKEN: ${{ secrets.MARKETPLACE_TOKEN }}
+          MARKETPLACE_GIT_BASE: https://git.example.com/skills
+          CATALOG_GIT_URL: ${{ secrets.CATALOG_GIT_URL }}
+          DEFAULT_BRANCH: main
         run: |
+          set -euo pipefail
+          mess-skills tag-check "${FORGEJO_REF_NAME:-$FORGEJO_REF}"
           umask 077
           printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/signing-key.pem"
           mess-skills build --repository "$FORGEJO_SERVER_URL/$FORGEJO_REPOSITORY" --commit "$FORGEJO_SHA" --ref "$FORGEJO_REF"
@@ -60,5 +64,21 @@ jobs:
           mess-skills verify --trust trust.json
           mess-skills gen --trust trust.json --git-base https://git.example.com/skills
           mess-skills catalog --trust trust.json
-        env:
-          SIGNING_KEY: ${{ secrets.SKILLS_SIGNING_KEY }}
+          bash /tmp/publish-generated.sh
+          : "${CATALOG_GIT_URL:?set CATALOG_GIT_URL to the repository that hosts the static catalogue}"
+          tmp="$(mktemp -d)"
+          auth_header="Authorization: Basic $(printf 'x-access-token:%s' "$MARKETPLACE_TOKEN" | base64 -w0)"
+          if ! git -c http.extraheader="$auth_header" clone --depth 1 "$CATALOG_GIT_URL" "$tmp/catalog"; then
+            mkdir -p "$tmp/catalog"
+            git -C "$tmp/catalog" init -b main
+            git -C "$tmp/catalog" remote add origin "$CATALOG_GIT_URL"
+          fi
+          find "$tmp/catalog" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a generated/catalog/. "$tmp/catalog"/
+          git -C "$tmp/catalog" add -A
+          if git -C "$tmp/catalog" diff --cached --quiet; then
+            echo "catalogue is unchanged"
+          else
+            git -C "$tmp/catalog" -c user.name="skills-registry-ci" -c user.email="skills-registry-ci@users.noreply.github.com" commit -s -m "chore: publish catalogue"
+            git -C "$tmp/catalog" -c http.extraheader="$auth_header" push origin HEAD:refs/heads/main
+          fi

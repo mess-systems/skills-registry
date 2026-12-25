@@ -23,6 +23,39 @@ binds:
 - port: 3000
   listeners:
   - routes:
+    - name: skills-only
+      matches:
+      - path:
+          exact: /skills/mcp
+      - path:
+          exact: /.well-known/oauth-protected-resource/skills/mcp
+      backends:
+      - mcp:
+          targets:
+          - name: skills
+            mcp:
+              host: http://mess-skills:8787/mcp
+      policies:
+        backendAuth:
+          passthrough: {}
+        mcpAuthentication:
+          mode: strict
+          issuer: https://<sso-host>/realms/<realm>
+          audiences:
+          - <gateway-client-id>
+          provider:
+            keycloak: {}
+          resourceMetadata:
+            resource: https://<gateway-host>/skills/mcp
+            scopesSupported:
+            - openid
+            bearerMethodsSupported:
+            - header
+        mcpAuthorization:
+          rules:
+          - 'mcp.resource.target == "skills" && mcp.resource.name.startsWith("skill://platform/review-requirements/")'
+          - 'mcp.resource.target == "skills" && mcp.resource.name.startsWith("skill://platform/changelog-summary/") && "app-skills-engineering" in jwt.groups'
+          - 'mcp.resource.target == "skills" && mcp.resource.name.startsWith("skill://finance/") && "app-skills-finance" in jwt.groups'
     - name: skills-and-tools
       matches:
       - path:

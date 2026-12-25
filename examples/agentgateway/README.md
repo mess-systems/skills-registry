@@ -26,7 +26,7 @@
 4. Set `OIDC_ISSUER`, `OIDC_AUDIENCE`, and `OIDC_JWKS_URL`, then run:
 
 ```bash
-docker compose up --build
+docker compose up
 ```
 
 Verify access with `mess-skills probe`:
@@ -34,3 +34,5 @@ Verify access with `mess-skills probe`:
 ```bash
 bun bin/mess-skills.ts probe --url http://localhost:3000/mcp --token "$TOKEN"
 ```
+
+Client setup for Claude Code, VS Code / GitHub Copilot and OpenCode: [`docs/clients.md`](../../docs/clients.md). The gateway serves skills on `/skills/mcp` and on `/mcp`.

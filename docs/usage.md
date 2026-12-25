@@ -2,7 +2,7 @@
 
 **skills-registry from mess.systems** is an open, vendor-neutral layer for governing how [Agent Skills](https://agentskills.io/specification) reach your people. Skills stay in your Git repositories and go through review like code. skills-registry checks, versions and signs each release once, then publishes it to the marketplaces your AI clients already use, starting with Claude Code and VS Code with GitHub Copilot. It has no server and no database of its own: it runs in your CI.
 
-> **Status: working prototype, not a release.** This is the TypeScript-on-Bun prototype of `v0.1.0` plus the `v0.2` MCP pilot. File formats and commands will change. The stable build is planned in Kotlin with the same file formats and behaviour tests.
+> **Status: v0.1.0.** The first release is [v0.1.0](https://github.com/mess-systems/skills-registry/releases/tag/v0.1.0): standalone binaries, `SHA256SUMS.txt`, and the image `ghcr.io/mess-systems/skills-registry:v0.1.0`. The stable Kotlin build remains the long-term target, with the same file formats.
 
 Choose your entry point: [For leaders](#for-leaders) or [For engineers](#for-engineers). To see it run: [Quick start](#quick-start).
 
@@ -40,7 +40,7 @@ git clone https://github.com/mess-systems/skills-registry.git
 cd skills-registry
 bun install
 ./demo.sh        # end-to-end: validate, build, sign, verify, gen, catalog, MCP server, revoke, audit
-bun test         # 110 tests (2 skip without cosign or a Sigstore OIDC token)
+bun test         # 132 pass, 2 skip without cosign or a Sigstore OIDC token
 ```
 
 What `demo.sh` shows, in `./.demo/`:
@@ -85,7 +85,7 @@ Release governance:
 - Owner transfer requires an explicit `ownerTransfer` block (`from`, `to`, `reason`, and at least two distinct `approvedBy` entries) in `skills-policy.yaml` (`SR-FR-REL-009`).
 - Skill release tags follow `<namespace>/<skill>/v<semver>` and are checked with `mess-skills tag-check` and during `build` when `GITHUB_REF` is a skill tag (`SR-FR-REL-001`).
 
-Until the CLI is published, run it from the repository root as `bun bin/mess-skills.ts <command>`. Example CI workflows are in [`examples/skills-repo/.github/workflows`](../examples/skills-repo/.github/workflows/skills-release.yml) (keyless) and [`examples/skills-repo/.forgejo/workflows`](../examples/skills-repo/.forgejo/workflows/skills-release.yml) (own key).
+Install the released binary with `scripts/install-mess-skills.sh`, or run it from the repository root as `bun bin/mess-skills.ts <command>`. Example CI workflows are in [`examples/skills-repo/.github/workflows`](../examples/skills-repo/.github/workflows/skills-release.yml) (keyless) and [`examples/skills-repo/.forgejo/workflows`](../examples/skills-repo/.forgejo/workflows/skills-release.yml) (own key).
 
 ### Report-only skill scanners in CI
 
@@ -183,3 +183,6 @@ Bun 1.4.4, MCP TypeScript SDK 2.4.0 (`@modelcontextprotocol/server` and `client`
 See [NOTICE](../NOTICE). Every commit carries a DCO sign-off (`git commit -s`).
 
 **Not affiliated.** skills-registry by mess.systems is not affiliated with nikships/skills-registry or skillsregistry.net.
+
+
+Client setup for Claude Code, VS Code / GitHub Copilot and OpenCode is in [`clients.md`](clients.md).

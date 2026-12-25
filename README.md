@@ -2,7 +2,7 @@
 
 **skills-registry from mess.systems** is an open, vendor-neutral layer for governing how [Agent Skills](https://agentskills.io/specification) reach your people. Skills stay in your Git repositories and go through review like code. skills-registry checks, versions and signs each release once, then publishes it to the marketplaces your AI clients already use, starting with Claude Code and VS Code with GitHub Copilot. It has no server and no database of its own: it runs in your CI.
 
-> **Status: pre-alpha (working TypeScript/Bun runtime).** `mess-skills` implements validation, signing, marketplace generation, static catalogue, release governance (`sr-chg-001`, `sr-chg-007`), and a read-only MCP Skills server verified live behind [agentgateway](https://agentgateway.dev/) `v1.8.1` (see [`docs/usage.md`](docs/usage.md) and [`examples/agentgateway/`](examples/agentgateway/)). Development follows the [app-factory](https://github.com/mess-systems/app-factory) process: OpenSpec changes in [`openspec/`](openspec/), next steps in [`docs/plan/NEXT.md`](docs/plan/NEXT.md). Draft product requirements (revision 2) are in [`docs/requirements/`](docs/requirements/). The long-term Kotlin/JVM target remains recorded in [ADR-001](docs/adr/ADR-001-kotlin-jvm-target.md).
+> **Status: v0.1.0.** The first release is [v0.1.0](https://github.com/mess-systems/skills-registry/releases/tag/v0.1.0). `mess-skills` implements validation, signing, marketplace generation, static catalogue, release governance (`sr-chg-001`, `sr-chg-007`), and a read-only MCP Skills server verified live behind [agentgateway](https://agentgateway.dev/) `v1.8.1` (see [`docs/usage.md`](docs/usage.md) and [`examples/agentgateway/`](examples/agentgateway/)). Development follows the [app-factory](https://github.com/mess-systems/app-factory) process: OpenSpec changes in [`openspec/`](openspec/), next steps in [`docs/plan/NEXT.md`](docs/plan/NEXT.md). Draft product requirements (revision 2) are in [`docs/requirements/`](docs/requirements/). The long-term Kotlin/JVM target remains recorded in [ADR-001](docs/adr/ADR-001-kotlin-jvm-target.md).
 
 Choose your entry point: [For leaders](#for-leaders) or [For engineers](#for-engineers).
 
@@ -35,7 +35,7 @@ People get approved skills inside the assistant they already use, without a term
 
 ## Implementation language
 
-- **Prototype:** TypeScript on [Bun](https://bun.sh), with the MCP TypeScript SDK v2.4.0 (`ext/skills`) and [sigstore-js](https://github.com/sigstore/sigstore-js). Requires Bun 1.4.1 or later and `@sigstore/core` 4.0.2 or later: earlier versions fail Sigstore verification under Bun. Usage: [`docs/usage.md`](docs/usage.md).
+- **Prototype:** TypeScript on [Bun](https://bun.sh), with the MCP TypeScript SDK v2.4.0 (`ext/skills`) and [sigstore-js](https://github.com/sigstore/sigstore-js). Requires Bun 1.4.1 or later and `@sigstore/core` 4.0.2 or later: earlier versions fail Sigstore verification under Bun. Usage: [`docs/usage.md`](docs/usage.md). Client setup: [`docs/clients.md`](docs/clients.md). Company starter: [`examples/company-starter/`](examples/company-starter/).
 - **Target:** a stable Kotlin build with the MCP Kotlin SDK and [sigstore-java](https://github.com/sigstore/sigstore-java), once the Kotlin SDK ships the Skills extension in a release.
 - File formats and behaviour tests do not depend on the language, so the move does not change the contract.
 

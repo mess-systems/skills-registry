@@ -1,7 +1,9 @@
 # Minimal container for mess-skills serve (MCP Skills Extension, SEP-2640).
 # Build from the repository root:
-#   docker build -f examples/agentgateway/Dockerfile -t mess-skills:local .
+#   docker build -t mess-skills:local .
 FROM oven/bun:1.4.4-slim
+
+LABEL org.opencontainers.image.source="https://github.com/mess-systems/skills-registry"
 
 WORKDIR /app
 COPY package.json bun.lock ./
