@@ -1,10 +1,11 @@
 # Example GitHub Actions workflow for a skills repository.
-# Releases only from signed tags; keyless Sigstore signing with the workflow identity.
+# Releases only from signed tags <namespace>/<skill>/v<semver>.
+# mess-skills is installed from the v0.1.0 GitHub Release and checked against SHA256SUMS.txt.
 name: skills-release
 on:
   pull_request:
   push:
-    tags: ["skills-*"]
+    tags: ["*/*/v*"]
 permissions:
   contents: read
 jobs:
@@ -13,28 +14,20 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: "1.4.4" }
       - uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
-      # mess-skills is not published yet: run it from a checkout of skills-registry.
-      - uses: actions/checkout@v5
-        with: { repository: mess-systems/skills-registry, path: .mess-skills }
-      - name: Install mess-skills from source
+      - name: Install mess-skills v0.1.0
         run: |
-          (cd .mess-skills && bun install --frozen-lockfile)
-          mkdir -p "$HOME/.local/bin"
-          printf '#!/bin/sh\nexec bun "%s/.mess-skills/bin/mess-skills.ts" "$@"\n' "$GITHUB_WORKSPACE" > "$HOME/.local/bin/mess-skills"
-          chmod +x "$HOME/.local/bin/mess-skills"
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin" "$RUNNER_TEMP/mess-skills-src"
+          curl -fsSL -o "$RUNNER_TEMP/install-mess-skills.sh" https://raw.githubusercontent.com/mess-systems/skills-registry/v0.1.0/scripts/install-mess-skills.sh
+          bash "$RUNNER_TEMP/install-mess-skills.sh" "$HOME/.local/bin"
+          curl -fsSL -o "$RUNNER_TEMP/scan-skills.sh" https://raw.githubusercontent.com/mess-systems/skills-registry/v0.1.0/scripts/scan-skills.sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - run: mess-skills validate
-      # Report-only external skill scanners (first step of SR-FR-SCAN-001): the
-      # pinned scanners are installed below and run by scripts/scan-skills.sh from
-      # the skills-registry checkout; skillspector always with --no-llm, skill-scanner
-      # without LLM options, so no skill content leaves the runner and no secrets are
-      # used. Findings never fail this job; a scanner run error does. Reports (JSON +
-      # SARIF per skill) are uploaded as one artifact, the summary table goes to the
-      # job summary.
+      - name: Pull request report
+        if: github.event_name == 'pull_request'
+        run: mess-skills report --repo . --registry registry
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
       - name: Install skill scanners (pinned versions, no LLM)
@@ -44,9 +37,6 @@ jobs:
           SCANNER_OUTPUT: ${{ runner.temp }}/skill-scanner-reports
         run: |
           set -euo pipefail
-          # Scan scope: on a pull request, the skills changed in the PR (derived from
-          # the diff against the base); when the diff touches no skill, and on tag
-          # pushes, all skills under skills/ are scanned.
           roots=(skills)
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             mapfile -t changed < <(git diff --name-only "${{ github.event.pull_request.base.sha }}...HEAD" -- skills/ | sort -u)
@@ -60,7 +50,7 @@ jobs:
             fi
           fi
           echo "scanning: ${roots[*]}"
-          .mess-skills/scripts/scan-skills.sh "$SCANNER_OUTPUT" "${roots[@]}"
+          bash "$RUNNER_TEMP/scan-skills.sh" "$SCANNER_OUTPUT" "${roots[@]}"
       - name: Upload scanner reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -69,35 +59,42 @@ jobs:
           path: ${{ runner.temp }}/skill-scanner-reports
           if-no-files-found: warn
   release:
-    if: startsWith(github.ref, 'refs/tags/skills-')
+    if: startsWith(github.ref, 'refs/tags/') && contains(github.ref, '/v')
     needs: check
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # commit registry/ back to the default branch
-      id-token: write   # OIDC token for Sigstore keyless signing
+      contents: write
+      id-token: write
       pages: write
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: "1.4.4" }
-      # mess-skills is not published yet: run it from a checkout of skills-registry.
-      - uses: actions/checkout@v5
-        with: { repository: mess-systems/skills-registry, path: .mess-skills }
-      - name: Install mess-skills from source
+      - name: Install mess-skills v0.1.0
         run: |
-          (cd .mess-skills && bun install --frozen-lockfile)
+          set -euo pipefail
           mkdir -p "$HOME/.local/bin"
-          printf '#!/bin/sh\nexec bun "%s/.mess-skills/bin/mess-skills.ts" "$@"\n' "$GITHUB_WORKSPACE" > "$HOME/.local/bin/mess-skills"
-          chmod +x "$HOME/.local/bin/mess-skills"
+          curl -fsSL -o "$RUNNER_TEMP/install-mess-skills.sh" https://raw.githubusercontent.com/mess-systems/skills-registry/v0.1.0/scripts/install-mess-skills.sh
+          bash "$RUNNER_TEMP/install-mess-skills.sh" "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Check that the tag is signed
-        run: git verify-tag "$GITHUB_REF_NAME"
+      - name: Check the skill release tag
+        run: |
+          mess-skills tag-check "$GITHUB_REF_NAME"
+          git verify-tag "$GITHUB_REF_NAME"
       - run: mess-skills build
       - run: mess-skills sign --keyless
       - run: mess-skills verify --trust trust.json
       - run: mess-skills gen --trust trust.json --git-base https://github.com/example-org
       - run: mess-skills catalog --trust trust.json
-      # Push each generated/marketplaces/<name> to its own repository with a bot token
-      # (only the CI bot may write there), commit registry/, and publish generated/catalog
-      # to Pages behind your SSO.
+      - name: Commit registry and publish marketplaces
+        env:
+          MARKETPLACE_TOKEN: ${{ secrets.MARKETPLACE_TOKEN }}
+          MARKETPLACE_GIT_BASE: https://github.com/example-org
+          DEFAULT_BRANCH: main
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/publish-generated.sh" https://raw.githubusercontent.com/mess-systems/skills-registry/v0.1.0/scripts/publish-generated.sh
+          bash "$RUNNER_TEMP/publish-generated.sh"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: generated/catalog
+      - uses: actions/deploy-pages@v4

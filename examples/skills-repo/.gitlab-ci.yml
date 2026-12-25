@@ -1,0 +1,63 @@
+# Example GitLab CI pipeline for a skills repository.
+# Release tags are <namespace>/<skill>/v<semver>.
+# mess-skills is installed from the v0.1.0 GitHub Release and checked against SHA256SUMS.txt.
+stages: [check, release]
+
+variables:
+  MESS_SKILLS_VERSION: "v0.1.0"
+
+.install_mess_skills: &install_mess_skills
+  - apt-get update
+  - apt-get install -y --no-install-recommends curl ca-certificates git
+  - curl -fsSL -o /tmp/install-mess-skills.sh https://raw.githubusercontent.com/mess-systems/skills-registry/v0.1.0/scripts/install-mess-skills.sh
+  - bash /tmp/install-mess-skills.sh /usr/local/bin
+  - curl -fsSL -o /tmp/scan-skills.sh https://raw.githubusercontent.com/mess-systems/skills-registry/v0.1.0/scripts/scan-skills.sh
+
+check:
+  stage: check
+  image: oven/bun:1.4.4
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_TAG =~ /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*\/v/
+  script:
+    - *install_mess_skills
+    - mess-skills validate
+    - |
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        mess-skills report --repo . --registry registry
+      fi
+    - curl -LsSf https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-unknown-linux-gnu.tar.gz -o /tmp/uv.tar.gz
+    - tar -xzf /tmp/uv.tar.gz -C /tmp
+    - /tmp/uv-x86_64-unknown-linux-gnu/uv python install 3.13
+    - /tmp/uv-x86_64-unknown-linux-gnu/uv venv /tmp/venv --python 3.13
+    - /tmp/uv-x86_64-unknown-linux-gnu/uv pip install --python /tmp/venv/bin/python skillspector==2.14.0 cisco-ai-skill-scanner==2.3.3
+    - PATH="/tmp/venv/bin:$PATH" bash /tmp/scan-skills.sh /tmp/skill-scanner-reports skills
+  artifacts:
+    when: always
+    paths:
+      - /tmp/skill-scanner-reports
+    name: skill-scanner-reports
+
+pages:
+  stage: release
+  image: oven/bun:1.4.4
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*\/v/
+  script:
+    - *install_mess_skills
+    - curl -fsSL -o /tmp/publish-generated.sh https://raw.githubusercontent.com/mess-systems/skills-registry/v0.1.0/scripts/publish-generated.sh
+    - mess-skills tag-check "$CI_COMMIT_TAG"
+    - umask 077
+    - printf '%s\n' "$SKILLS_SIGNING_KEY" > /tmp/signing-key.pem
+    - mess-skills build --repository "$CI_PROJECT_URL" --commit "$CI_COMMIT_SHA" --ref "refs/tags/$CI_COMMIT_TAG"
+    - mess-skills sign --key /tmp/signing-key.pem
+    - rm -f /tmp/signing-key.pem
+    - mess-skills verify --trust trust.json
+    - mess-skills gen --trust trust.json --git-base "$MARKETPLACE_GIT_BASE"
+    - mess-skills catalog --trust trust.json
+    - bash /tmp/publish-generated.sh
+    - mkdir -p public
+    - cp -a generated/catalog/. public/
+  artifacts:
+    paths:
+      - public

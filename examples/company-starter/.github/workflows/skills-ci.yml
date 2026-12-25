@@ -1,0 +1,78 @@
+# Starter workflow for a company skills repository.
+# Pull requests run validate, report and the report-only scanners.
+# A signed tag <namespace>/<skill>/v<semver> builds, signs, and publishes.
+name: skills-ci
+on:
+  pull_request:
+  push:
+    tags: ["*/*/v*"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - name: Install mess-skills v0.1.0
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o "$RUNNER_TEMP/install-mess-skills.sh" https://raw.githubusercontent.com/mess-systems/skills-registry/v0.1.0/scripts/install-mess-skills.sh
+          bash "$RUNNER_TEMP/install-mess-skills.sh" "$HOME/.local/bin"
+          curl -fsSL -o "$RUNNER_TEMP/scan-skills.sh" https://raw.githubusercontent.com/mess-systems/skills-registry/v0.1.0/scripts/scan-skills.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: mess-skills validate
+      - name: Pull request report
+        if: github.event_name == 'pull_request'
+        run: mess-skills report --repo . --registry registry
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Install skill scanners (pinned versions, no LLM)
+        run: python -m pip install skillspector==2.14.0 cisco-ai-skill-scanner==2.3.3
+      - name: Scan skills (report-only)
+        run: bash "$RUNNER_TEMP/scan-skills.sh" "$RUNNER_TEMP/skill-scanner-reports" skills
+      - name: Upload scanner reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: skill-scanner-reports
+          path: ${{ runner.temp }}/skill-scanner-reports
+          if-no-files-found: warn
+  release:
+    if: startsWith(github.ref, 'refs/tags/') && contains(github.ref, '/v')
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - name: Install mess-skills v0.1.0
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o "$RUNNER_TEMP/install-mess-skills.sh" https://raw.githubusercontent.com/mess-systems/skills-registry/v0.1.0/scripts/install-mess-skills.sh
+          bash "$RUNNER_TEMP/install-mess-skills.sh" "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Check the skill release tag
+        run: mess-skills tag-check "$GITHUB_REF_NAME"
+      - run: mess-skills build
+      - run: mess-skills sign --keyless
+      - run: mess-skills verify --trust trust.json
+      - run: mess-skills gen --trust trust.json --git-base https://github.com/example-org
+      - run: mess-skills catalog --trust trust.json
+      - name: Commit registry and publish marketplaces
+        env:
+          MARKETPLACE_TOKEN: ${{ secrets.MARKETPLACE_TOKEN }}
+          MARKETPLACE_GIT_BASE: https://github.com/example-org
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/publish-generated.sh" https://raw.githubusercontent.com/mess-systems/skills-registry/v0.1.0/scripts/publish-generated.sh
+          bash "$RUNNER_TEMP/publish-generated.sh"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: generated/catalog
+      - uses: actions/deploy-pages@v4

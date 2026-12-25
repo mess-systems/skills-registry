@@ -1,19 +1,55 @@
-name: Release draft
+name: Release
 
-# A person pushes the tag. This workflow only drafts the GitHub Release; a person edits and publishes it.
+# A person pushes the tag v*. This workflow publishes the GitHub Release with
+# standalone binaries and pushes the container image to GHCR.
 on:
   push:
-    tags: ['v*']
+    tags: ["v*"]
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
-  draft:
+  release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Draft the release with generated notes (categories come from .github/release.yml)
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      - run: bun install --frozen-lockfile
+      - name: Build standalone binaries
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          bun build --compile --target=bun-linux-x64 bin/mess-skills.ts --outfile dist/mess-skills-linux-x64
+          bun build --compile --target=bun-linux-arm64 bin/mess-skills.ts --outfile dist/mess-skills-linux-arm64
+          (cd dist && sha256sum mess-skills-linux-x64 mess-skills-linux-arm64 > SHA256SUMS.txt)
+      - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --draft --generate-notes --verify-tag --title "$GITHUB_REF_NAME"
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" \
+            dist/mess-skills-linux-x64 \
+            dist/mess-skills-linux-arm64 \
+            dist/SHA256SUMS.txt \
+            --generate-notes --verify-tag --title "$GITHUB_REF_NAME"
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the container image
+        run: |
+          set -euo pipefail
+          image="ghcr.io/mess-systems/skills-registry"
+          docker build \
+            --label org.opencontainers.image.source=https://github.com/mess-systems/skills-registry \
+            -t "$image:$GITHUB_REF_NAME" \
+            -t "$image:latest" \
+            .
+          docker push "$image:$GITHUB_REF_NAME"
+          docker push "$image:latest"

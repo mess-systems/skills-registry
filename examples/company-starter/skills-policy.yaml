@@ -1,0 +1,21 @@
+# skills-policy for a company skills repository.
+apiVersion: skills.mess.systems/v1alpha1
+kind: SkillsPolicy
+registry:
+  name: company-skills
+  owner:
+    name: Platform team
+    email: platform@example.com
+groups:
+  everyone:
+    description: All employees
+namespaces:
+  example:
+    owner: team-platform
+    reviewers: [reviewer@example.com]
+    description: Starter namespace
+skills:
+  example/hello:
+    audiences: [everyone]
+    status: active
+    approvedBy: [reviewer@example.com]
