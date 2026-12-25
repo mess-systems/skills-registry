@@ -18,6 +18,7 @@ const FIN = "skill://finance/token-spend-report/SKILL.md";
 const FIN_SCRIPT = "skill://finance/token-spend-report/scripts/report.py";
 const ENG = "skill://platform/changelog-summary/SKILL.md";
 const ALL = "skill://platform/review-requirements/SKILL.md";
+const EDITORIAL = "skill://editorial/research-visuals/SKILL.md";
 const REVOKED = "skill://platform/legacy-deploy-notes/SKILL.md";
 
 async function connect(token?: string) {
@@ -44,17 +45,17 @@ describe("skills/list per group", () => {
   test("engineering user sees shared + engineering skills", async () => {
     const { sc, close } = await connect(tokens.alice);
     expect(sc.supported).toBe(true);
-    expect((await sc.list()).skills.map((s) => s.uri).sort()).toEqual([ENG, ALL]);
+    expect((await sc.list()).skills.map((s) => s.uri).sort()).toEqual([EDITORIAL, ENG, ALL].sort());
     await close();
   });
   test("finance user sees shared + finance skills", async () => {
     const { sc, close } = await connect(tokens.frank);
-    expect((await sc.list()).skills.map((s) => s.uri).sort()).toEqual([FIN, ALL]);
+    expect((await sc.list()).skills.map((s) => s.uri).sort()).toEqual([EDITORIAL, FIN, ALL].sort());
     await close();
   });
   test("a user with no groups sees only shared skills", async () => {
     const { sc, close } = await connect(tokens.eve);
-    expect((await sc.list()).skills.map((s) => s.uri)).toEqual([ALL]);
+    expect((await sc.list()).skills.map((s) => s.uri).sort()).toEqual([EDITORIAL, ALL].sort());
     await close();
   });
   test("entries carry digests and release metadata", async () => {

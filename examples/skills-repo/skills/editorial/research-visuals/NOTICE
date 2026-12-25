@@ -1,0 +1,24 @@
+research-visuals (mess.systems adaptation)
+Copyright 2026 mess.systems contributors
+
+This skill is a derivative work of google-gemini/demolab, skills/research-visuals,
+version 1.0.0 (https://github.com/google-gemini/demolab/tree/main/skills/research-visuals).
+The upstream skill is by Google Gemini and is licensed under the Apache License,
+Version 2.0. The upstream repository carries no separate NOTICE file; its source
+files use the header "Copyright 2026 Google LLC".
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License in the LICENSE file of this repository
+and in the upstream repository.
+
+Changes made by mess.systems:
+
+- Removed the Gemini Nano Banana 3 image generation branch, references/nano-banana-3.md
+  and scripts/nb3.py, so the skill needs no GEMINI_API_KEY and runs no scripts.
+- Kept only the autonomous path: standalone HTML with inline CSS and SVG rendered
+  to a 2x PNG in headless Chrome or Chromium, plus a clean SVG export for the blog.
+- Replaced the upstream palette (#FFFFFF ground, #111111 ink) with mess.systems
+  brand tokens and added light and dark themes (references/mess-systems-brand.md).
+- Required sources under each figure to be clickable Markdown links, as mess.systems
+  posts require.
