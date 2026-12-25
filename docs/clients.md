@@ -77,7 +77,6 @@ In `opencode.json`:
 
 ```json
 {
-  "$schema": "https://opencode.ai/config.json",
   "oauth": false,
   "mcp": {
     "company-skills": {

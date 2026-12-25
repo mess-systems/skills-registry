@@ -2,7 +2,7 @@
 
 ## Why
 
-Issue #14 (maintainer-approved consolidated package): make skills-registry immediately usable by a development team across all editors and coding agents. Two gaps block the P0 team pilot:
+Issue #14 (maintainer-approved consolidated package; the issue body states: "Direct implementation of this consolidated package in one pull request is approved"): make skills-registry immediately usable by a development team across all editors and coding agents. Two gaps block the P0 team pilot:
 
 1. There is no local installation flow. Teams can generate marketplaces and run an MCP server, but a developer cannot `mess-skills add` a verified skill into `.agents/skills/` or `.claude/skills/` with the same trust guarantees (signature verification, revocation checks, zero telemetry) that CI enforcement provides.
 2. P0 pilot-readiness gaps found during the v0.1.0 audit: OpenCode client notes are missing, CI never syncs `registry/` to the volume mounted into `mess-skills serve`, `examples/company-starter/trust.json` omits `keyless` identities while its workflow signs with `--keyless`, there is no short team onboarding guide, and several docs are stale.
@@ -41,7 +41,7 @@ None.
 
 ## Traceability
 
-- Status: approved (maintainer note in issue #14: "Direct implementation of this consolidated package in one pull request is approved")
+- Status: approved
 - Requirements: none (no new product requirements; tooling and documentation)
 - Design: none
 - Milestone: v0.2.0
