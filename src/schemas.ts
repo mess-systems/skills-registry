@@ -75,12 +75,26 @@ export const TrustPolicySchema = z.object({
   keyless: z.array(z.object({ issuer: z.string().url(), identity: z.string().optional(), identityEmail: z.string().optional() })).optional(),
 }).meta({ title: "skills-registry trust policy" });
 
+export const SkillsLockSchema = z.object({
+  apiVersion: z.string(),
+  kind: z.literal("SkillsLock"),
+  skills: z.array(z.object({
+    id: skillId,
+    version: semver,
+    digest,
+    registry: z.string().min(1),
+    agents: z.array(z.enum(["agents", "claude"])).min(1),
+    mode: z.enum(["symlink", "copy"]),
+  })),
+}).meta({ title: "skills-registry skills lockfile" });
+
 export const SCHEMAS = {
   "skills-policy": SkillsPolicySchema,
   "skill-release": SkillReleaseSchema,
   "skill-index": SkillIndexSchema,
   "key-signature": KeySignatureSchema,
   "trust-policy": TrustPolicySchema,
+  "skills-lock": SkillsLockSchema,
 } as const;
 
 export function jsonSchemas(): Record<string, unknown> {
